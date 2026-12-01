@@ -106,3 +106,37 @@ The estimator now requires a location category for minimum tax. Official sources
 - NBR Budget Speech 2026, tax-free thresholds: https://nbr.gov.bd/uploads/budget/Budget_Speech_Bangla.pdf
 - NBR Budget 2026 appendix / individual slabs: https://nbr.gov.bd/uploads/budget/Bangla.pdf
 - NBR FAQ on minimum tax location: https://nbr.gov.bd/faq/income-tax-faq
+
+
+## Critical statutory correction after review of NBR Income Tax Paripatra 2026–2027 and Finance Act 2026 — 1 December 2026
+
+The earlier 1 December 2026 code commit incorrectly used the original budget proposal thresholds and area-based minimum tax. These have now been corrected to the enacted Finance Act 2026 (Act No. 96 of 2026), Schedule 2:
+
+### Tax Years 2026–27 and 2027–28
+- General individual: BDT 400,000.
+- Female / age 65+: BDT 450,000.
+- Third gender / individual with disability: BDT 525,000.
+- Gazetted war-wounded freedom fighter / gazetted July warrior: BDT 550,000.
+- Eligible parent/legal guardian additional exemption: BDT 50,000 per qualifying disabled child/dependent, subject to statutory conditions.
+- Slabs after the applicable tax-free threshold: next BDT 300,000 @10%; next BDT 400,000 @15%; next BDT 500,000 @20%; next BDT 2,000,000 @25%; remaining income @30%.
+- Minimum tax where total income exceeds the applicable threshold: BDT 5,000 for regular taxpayers; BDT 1,000 for qualifying new taxpayers. The earlier location-based BDT 3,000/4,000/5,000 table was incorrect for AY 2026–27 onward and has been removed.
+
+### Net wealth surcharge — unchanged for AY 2026–27 to AY 2030–31
+- Net wealth up to BDT 40,000,000: Nil.
+- Net wealth over BDT 40,000,000 up to BDT 100,000,000: 10%.
+- Net wealth over BDT 100,000,000 up to BDT 200,000,000: 20%.
+- Net wealth over BDT 200,000,000 up to BDT 500,000,000: 30%.
+- Net wealth over BDT 500,000,000: 35%.
+- 10% surcharge also applies where the individual owns more than one motor car in their own name, or owns house property with total area exceeding 8,000 square feet. Higher net-wealth bands take precedence where applicable.
+- Surcharge is a percentage of the tax amount calculated by applying the applicable individual tax rates; it is not a percentage of net wealth.
+
+### Environment surcharge is separate
+The current calculator does not yet calculate environment surcharge. Finance Act 2026 Schedule 2 Part 3 prescribes per-vehicle rates: up to 1,500cc BDT 25,000; >1,500–2,000cc BDT 50,000; >2,000–2,500cc BDT 75,000; >2,500–3,000cc BDT 150,000; >3,000–3,500cc BDT 200,000; >3,500cc BDT 350,000. A motor-car count/engine-capacity module is required before claiming a complete vehicle surcharge calculation.
+
+Primary sources:
+- NBR Income Tax Paripatra 2026–2027: https://nbr.gov.bd/uploads/paripatra/Aykor_Poripothro_2026-2027_BG_Press_Modify_Copy.pdf
+- NBR Income Tax Nirdeshika 2026–2027: https://nbr.gov.bd/uploads/publications/Aykor_Nirdashikha_2026-2027_BG_Press_Modify_Copy.pdf
+- Finance Act 2026 (Act No. 96 of 2026), Schedule 2: https://nbr.gov.bd/uploads/acts/Finance_Act_2026.pdf
+- Official Gazette, 30 June 2026, Schedule 2: https://www.dpp.gov.bd/upload_file/gazettes/2026-06-30-20421.pdf
+
+The current code uses the enacted thresholds and minimum tax. Net wealth surcharge bands are already reflected in the calculator rules. Environment surcharge remains explicitly excluded until vehicle-wise engine capacity inputs and test cases are implemented.
