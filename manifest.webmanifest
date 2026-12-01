@@ -1,0 +1,9 @@
+{
+  "name": "MAZIQ TAX",
+  "short_name": "MAZIQ TAX",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f8f5",
+  "theme_color": "#10452f",
+  "icons": []
+}

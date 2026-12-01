@@ -1,0 +1,50 @@
+[
+  {
+    "id": "income-tax-return-basics",
+    "category": "Income Tax",
+    "date": "2026-12-01",
+    "status": "published",
+    "bn": {
+      "title": "আয়কর রিটার্ন প্রস্তুতির প্রাথমিক ধারণা",
+      "excerpt": "রিটার্ন প্রস্তুতির আগে আয়, বিনিয়োগ, কর কর্তন ও সম্পদ-দায়ের তথ্য কীভাবে গুছাবেন।",
+      "file": "articles/bn/income-tax-return-basics.html"
+    },
+    "en": {
+      "title": "Getting started with an income tax return",
+      "excerpt": "How to organise income, investments, tax deductions and asset-liability information before return preparation.",
+      "file": "articles/en/income-tax-return-basics.html"
+    }
+  },
+  {
+    "id": "documents-by-profession",
+    "category": "Checklist",
+    "date": "2026-12-01",
+    "status": "published",
+    "bn": {
+      "title": "পেশাভিত্তিক আয়কর নথির তালিকা",
+      "excerpt": "চাকরিজীবী, ব্যবসায়ী, পেশাজীবী ও বাড়িওয়ালাদের জন্য প্রাথমিক document checklist.",
+      "file": "articles/bn/documents-by-profession.html"
+    },
+    "en": {
+      "title": "Tax documents by profession",
+      "excerpt": "An introductory document checklist for employees, business owners, professionals and landlords.",
+      "file": "articles/en/documents-by-profession.html"
+    }
+  },
+  {
+    "id": "tax-estimate-caution",
+    "category": "Tax Tools",
+    "date": "2026-12-01",
+    "status": "published",
+    "bn": {
+      "title": "অনলাইন Tax Calculator ব্যবহারে সতর্কতা",
+      "excerpt": "করবর্ষ, করদাতার শ্রেণি, ন্যূনতম কর ও সারচার্জ যাচাই ছাড়া অনুমান নির্ভরযোগ্য নয়।",
+      "file": "articles/bn/tax-estimate-caution.html"
+    },
+    "en": {
+      "title": "Use online tax estimators with care",
+      "excerpt": "An estimate is unreliable without checking the assessment year, taxpayer category, minimum tax and surcharge.",
+      "file": "articles/en/tax-estimate-caution.html"
+    }
+  }
+]

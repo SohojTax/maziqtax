@@ -1,0 +1,80 @@
+{
+  "schema_version": 2,
+  "country": "Bangladesh",
+  "currency": "BDT",
+  "module": "individual_income_tax_estimator",
+  "last_reviewed": "2026-12-01",
+  "rule_sets": [
+    {
+      "id": "bd-individual-ay-2026-27",
+      "label_bn": "করবর্ষ ২০২৬–২০২৭",
+      "label_en": "Tax Year 2026–2027",
+      "assessment_year": "2026-2027",
+      "income_year": "2025-2026",
+      "effective_from": "2025-07-01",
+      "effective_to": "2026-06-30",
+      "verified": true,
+      "verification_status": "VERIFIED_FOR_STANDARD_RATE_ESTIMATE",
+      "tax_free_thresholds": {
+        "general": 400000,
+        "female_or_age_65_plus": 450000,
+        "third_gender_or_disability": 525000,
+        "gazetted_war_wounded_or_july_warrior": 550000,
+        "disabled_dependent_additional": 50000
+      },
+      "slabs": [
+        {"amount": 400000, "rate": 0},
+        {"amount": 300000, "rate": 0.10},
+        {"amount": 400000, "rate": 0.15},
+        {"amount": 500000, "rate": 0.20},
+        {"amount": 2000000, "rate": 0.25},
+        {"amount": null, "rate": 0.30}
+      ],
+      "minimum_tax": {"regular": 5000, "new_taxpayer": 1000, "applies_if_income_exceeds_threshold": true},
+      "rebate": {"qualifying_income_rate": 0.03, "eligible_investment_rate": 0.10, "maximum": 750000},
+      "surcharge": {"net_wealth_threshold": 40000000, "bands": [{"up_to": 100000000, "rate": 0.10}, {"up_to": 200000000, "rate": 0.20}, {"up_to": 500000000, "rate": 0.30}, {"up_to": null, "rate": 0.35}], "multiple_motor_vehicle_rate": 0.10, "house_area_sqft_threshold": 8000},
+      "sources": [
+        {"title": "NBR Income Tax Guide 2026–2027", "url": "https://www.taxeszone17.gov.bd/upload/4ddcbd905c702fd28f048348d2c2338e.pdf"},
+        {"title": "Finance Act 2026 (Act No. 96 of 2026), Gazette 30 June 2026", "url": "https://www.taxeszone9dhaka.gov.bd/uploads/Finance_Act_2026_1786177371_0.pdf"},
+        {"title": "NBR Income Tax publications", "url": "https://nbr.gov.bd/publications/income-tax/eng"}
+      ],
+      "notes_bn": "NBR-এর আয়কর নির্দেশিকা ২০২৬–২০২৭ এবং অর্থ আইন, ২০২৬-এর ভিত্তিতে সাধারণ স্ল্যাব-রেটের প্রাথমিক হিসাব। বিশেষ করহার, উৎসভিত্তিক ন্যূনতম কর, টার্নওভার কর, অংশীদারি আয়ের গড়কর, পরিবেশ সারচার্জ ও বিলম্বজনিত অতিরিক্ত কর এই সংস্করণে অন্তর্ভুক্ত নয়।",
+      "notes_en": "Standard slab-rate estimate based on the NBR Income Tax Guide 2026–2027 and Finance Act 2026. Special rates, source-specific minimum tax, turnover tax, partnership averaging relief, environmental surcharge and late-filing additional tax are outside this version."
+    },
+    {
+      "id": "bd-individual-ay-2027-28",
+      "label_bn": "করবর্ষ ২০২৭–২০২৮",
+      "label_en": "Tax Year 2027–2028",
+      "assessment_year": "2027-2028",
+      "income_year": "2026-2027",
+      "effective_from": "2026-07-01",
+      "effective_to": "2027-06-30",
+      "verified": true,
+      "verification_status": "VERIFIED_STATUTORY_RATES",
+      "tax_free_thresholds": {
+        "general": 400000,
+        "female_or_age_65_plus": 450000,
+        "third_gender_or_disability": 525000,
+        "gazetted_war_wounded_or_july_warrior": 550000,
+        "disabled_dependent_additional": 50000
+      },
+      "slabs": [
+        {"amount": 400000, "rate": 0},
+        {"amount": 300000, "rate": 0.10},
+        {"amount": 400000, "rate": 0.15},
+        {"amount": 500000, "rate": 0.20},
+        {"amount": 2000000, "rate": 0.25},
+        {"amount": null, "rate": 0.30}
+      ],
+      "minimum_tax": {"regular": 5000, "new_taxpayer": 1000, "applies_if_income_exceeds_threshold": true},
+      "rebate": {"qualifying_income_rate": 0.03, "eligible_investment_rate": 0.10, "maximum": 750000},
+      "surcharge": {"net_wealth_threshold": 40000000, "bands": [{"up_to": 100000000, "rate": 0.10}, {"up_to": 200000000, "rate": 0.20}, {"up_to": 500000000, "rate": 0.30}, {"up_to": null, "rate": 0.35}], "multiple_motor_vehicle_rate": 0.10, "house_area_sqft_threshold": 8000},
+      "sources": [
+        {"title": "Finance Act 2026 (Act No. 96 of 2026), Gazette 30 June 2026", "url": "https://www.taxeszone9dhaka.gov.bd/uploads/Finance_Act_2026_1786177371_0.pdf"},
+        {"title": "NBR Income Tax Guide 2026–2027 (cross-check of rates and current procedures)", "url": "https://www.taxeszone17.gov.bd/upload/4ddcbd905c702fd28f048348d2c2338e.pdf"}
+      ],
+      "notes_bn": "অর্থ আইন, ২০২৬-এ নির্ধারিত ২০২৭–২০২৮ করবর্ষের সাধারণ ব্যক্তিশ্রেণির স্ল্যাব ও সংশ্লিষ্ট সীমার ভিত্তিতে। করবর্ষ শেষে নতুন আইন/SRO হলে নিয়ম পুনরায় যাচাই করতে হবে।",
+      "notes_en": "Based on the individual slab schedule enacted for Tax Year 2027–2028 in Finance Act 2026. Re-check for any subsequent amendments or SROs before filing."
+    }
+  ]
+}

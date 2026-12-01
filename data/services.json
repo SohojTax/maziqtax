@@ -1,0 +1,62 @@
+[
+  {
+    "slug": "individual-return",
+    "icon": "▤",
+    "bn": {
+      "title": "ব্যক্তিগত আয়কর রিটার্ন",
+      "description": "চাকরি, পেশা, বাড়িভাড়া, বিনিয়োগ ও অন্যান্য আয়ের তথ্যের ভিত্তিতে রিটার্ন প্রস্তুতিতে সহায়তা।"
+    },
+    "en": {
+      "title": "Individual Income Tax Return",
+      "description": "Assistance preparing returns based on employment, profession, rental, investment and other income."
+    }
+  },
+  {
+    "slug": "business-return",
+    "icon": "▥",
+    "bn": {
+      "title": "ব্যবসায়িক আয়কর রিটার্ন",
+      "description": "ব্যবসা ও প্রতিষ্ঠানের আয়-ব্যয়, হিসাব এবং প্রাসঙ্গিক তথ্যের ভিত্তিতে রিটার্ন প্রস্তুতির সহায়তা।"
+    },
+    "en": {
+      "title": "Business Income Tax Return",
+      "description": "Return preparation assistance based on business income, expenses, accounts and relevant records."
+    }
+  },
+  {
+    "slug": "tax-review",
+    "icon": "∑",
+    "bn": {
+      "title": "কর হিসাব ও পর্যালোচনা",
+      "description": "প্রযোজ্য বিধান ও প্রাপ্ত নথি অনুযায়ী কর হিসাব এবং রিটার্নের তথ্য পর্যালোচনায় সহায়তা।"
+    },
+    "en": {
+      "title": "Tax Computation & Review",
+      "description": "Assistance reviewing return information and computing tax based on applicable rules and documents."
+    }
+  },
+  {
+    "slug": "tin-eret",
+    "icon": "◎",
+    "bn": {
+      "title": "TIN ও e-Return সহায়তা",
+      "description": "TIN-সংক্রান্ত সাধারণ নির্দেশনা এবং অনলাইন রিটার্ন দাখিলের প্রক্রিয়ায় প্রয়োজনীয় সহায়তা।"
+    },
+    "en": {
+      "title": "TIN & e-Return Assistance",
+      "description": "Guidance on TIN-related matters and assistance with the online return filing process."
+    }
+  },
+  {
+    "slug": "tax-planning",
+    "icon": "⌁",
+    "bn": {
+      "title": "কর পরিকল্পনা",
+      "description": "প্রাসঙ্গিক তথ্য ও প্রযোজ্য বিধান বিবেচনায় কর পরিকল্পনা বিষয়ে আলোচনা।"
+    },
+    "en": {
+      "title": "Tax Planning",
+      "description": "Discussion of tax planning based on relevant facts and applicable provisions."
+    }
+  }
+]

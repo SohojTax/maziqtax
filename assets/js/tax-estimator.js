@@ -1,0 +1,137 @@
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const money = (n) => `৳${Math.round(n).toLocaleString('en-BD')}`;
+  const number = (id) => {
+    const value = Number($(id).value || 0);
+    return Number.isFinite(value) && value >= 0 ? value : NaN;
+  };
+  const incomeFields = ['salary','rent','agriculture','business','financial','other'];
+
+  function slabTax(income, threshold, slabs) {
+    let remaining = Math.max(0, income - threshold);
+    let tax = 0;
+    const rows = [{ label: `প্রথম ${money(threshold)} পর্যন্ত`, taxable: Math.min(income, threshold), rate: 0, tax: 0 }];
+    for (let i = 1; i < slabs.length && remaining > 0; i++) {
+      const slab = slabs[i];
+      const amount = slab.amount == null ? remaining : Math.min(remaining, slab.amount);
+      const due = amount * slab.rate;
+      tax += due;
+      rows.push({ label: `${money(amount)} @ ${(slab.rate * 100).toFixed(0)}%`, taxable: amount, rate: slab.rate, tax: due });
+      remaining -= amount;
+    }
+    return { tax, rows };
+  }
+
+  function renderError(message) {
+    $('errorBox').textContent = message;
+    $('errorBox').classList.remove('hidden');
+    $('result').classList.add('hidden');
+  }
+
+  async function init() {
+    let ruleData;
+    try {
+      const response = await fetch('../data/tax-rules.json', { cache: 'no-store' });
+      if (!response.ok) throw new Error('rules unavailable');
+      ruleData = await response.json();
+    } catch (_) {
+      renderError('Tax rule data load করা যায়নি। পেজটি সার্ভার থেকে খুলুন এবং data/tax-rules.json ফাইলটি আছে কি না যাচাই করুন।');
+      return;
+    }
+
+    $('taxForm').addEventListener('submit', (event) => {
+      event.preventDefault();
+      $('errorBox').classList.add('hidden');
+      const rules = ruleData.rule_sets.find(x => x.id === $('taxYear').value && x.verified === true);
+      if (!rules) return renderError('নির্বাচিত করবর্ষের যাচাইকৃত নিয়ম পাওয়া যায়নি।');
+
+      const unsupported = [
+        ['specialIncome', 'বিশেষ/চূড়ান্ত করহার বা মূলধনি আয়'],
+        ['partnershipIncome', 'ফার্ম/ব্যক্তিসংঘের অংশীদারি আয়'],
+        ['turnoverTax', 'টার্নওভার কর বা উৎসভিত্তিক ন্যূনতম কর'],
+        ['nonResidentForeign', 'অনিবাসী বিদেশি ব্যক্তি করদাতা']
+      ].filter(([id]) => $(id).checked).map(([, label]) => label);
+      if (unsupported.length) return renderError(`এই রিটার্নে ${unsupported.join(', ')} রয়েছে। এই সাধারণ স্ল্যাব ক্যালকুলেটর দিয়ে নির্ভরযোগ্য চূড়ান্ত হিসাব সম্ভব নয়। বিস্তারিত হিসাবের জন্য MAZIQ TAX-এর সঙ্গে যোগাযোগ করুন।`);
+
+      const values = {};
+      for (const id of incomeFields) {
+        values[id] = number(id);
+        if (!Number.isFinite(values[id])) return renderError('আয়ের ঘরে শূন্য বা তার বেশি বৈধ সংখ্যা লিখুন।');
+      }
+      const disabledDependents = number('disabledDependents');
+      const eligibleInvestment = number('eligibleInvestment');
+      const netWealth = number('netWealth');
+      const houseArea = number('houseArea');
+      const tds = number('tds');
+      const advanceTax = number('advanceTax');
+      const qualifyingRaw = $('qualifyingIncome').value.trim();
+      const qualifyingInput = qualifyingRaw === '' ? null : number('qualifyingIncome');
+      if ([disabledDependents,eligibleInvestment,netWealth,houseArea,tds,advanceTax].some(v => !Number.isFinite(v)) || (qualifyingInput !== null && !Number.isFinite(qualifyingInput))) return renderError('অন্যান্য ঘরগুলোতে শূন্য বা তার বেশি বৈধ সংখ্যা লিখুন।');
+      if (disabledDependents > 20) return renderError('প্রতিবন্ধী সন্তান/পোষ্যের সংখ্যা সর্বোচ্চ ২০ হতে পারে।');
+      if (disabledDependents > 0 && !$('claimsDisabledDependent').checked) return renderError('অতিরিক্ত করমুক্ত সীমা দাবি করতে হলে যোগ্য পিতা/মাতা/আইনগত অভিভাবক হওয়ার ঘোষণা নিশ্চিত করুন।');
+
+      const totalIncome = incomeFields.reduce((sum,id) => sum + values[id], 0);
+      const category = $('taxpayerType').value;
+      const baseThreshold = rules.tax_free_thresholds[category];
+      const threshold = baseThreshold + disabledDependents * rules.tax_free_thresholds.disabled_dependent_additional;
+      const taxCalc = slabTax(totalIncome, threshold, rules.slabs);
+      const qualifyingIncome = qualifyingInput === null ? totalIncome : Math.min(qualifyingInput, totalIncome);
+      const rebate = Math.min(
+        qualifyingIncome * rules.rebate.qualifying_income_rate,
+        eligibleInvestment * rules.rebate.eligible_investment_rate,
+        rules.rebate.maximum,
+        taxCalc.tax
+      );
+      const afterRebate = Math.max(0, taxCalc.tax - rebate);
+      const aboveThreshold = totalIncome > threshold;
+      const minimumTax = aboveThreshold ? ($('newTaxpayer').value === 'yes' ? rules.minimum_tax.new_taxpayer : rules.minimum_tax.regular) : 0;
+      const taxAfterMinimum = Math.max(afterRebate, minimumTax);
+
+      const multipleVehicles = $('multipleVehicles').checked;
+      const specialAssetCondition = multipleVehicles || houseArea > rules.surcharge.house_area_sqft_threshold;
+      let surchargeRate = 0;
+      if (netWealth > rules.surcharge.net_wealth_threshold) {
+        const band = rules.surcharge.bands.find(x => x.up_to === null || netWealth <= x.up_to);
+        surchargeRate = band ? band.rate : 0;
+      } else if (specialAssetCondition) {
+        surchargeRate = rules.surcharge.multiple_motor_vehicle_rate;
+      }
+      const surcharge = taxAfterMinimum * surchargeRate;
+      const taxBeforeCredits = taxAfterMinimum + surcharge;
+      const credits = tds + advanceTax;
+      const balance = taxBeforeCredits - credits;
+      const due = Math.max(0, balance);
+      const refundable = Math.max(0, -balance);
+
+      $('grossKpi').textContent = money(taxCalc.tax);
+      $('payableKpi').textContent = money(taxBeforeCredits);
+      $('balanceKpi').textContent = refundable > 0 ? `${money(refundable)} অতিরিক্ত` : money(due);
+      const rows = [
+        ['মোট সাধারণ হারে করযোগ্য আয়', money(totalIncome)],
+        ['করমুক্ত সীমা', money(threshold)],
+        ['স্ল্যাব অনুযায়ী রেয়াত-পূর্ব আয়কর', money(taxCalc.tax)],
+        ['বিনিয়োগজনিত কর রেয়াত', `− ${money(rebate)}`],
+        ['রেয়াত-পরবর্তী কর', money(afterRebate)],
+        ['ন্যূনতম কর', money(minimumTax)],
+        ['ন্যূনতম করসহ আয়কর', money(taxAfterMinimum)],
+        [`সারচার্জ (${(surchargeRate*100).toFixed(0)}%)`, money(surcharge)],
+        ['TDS/TCS ক্রেডিট', `− ${money(tds)}`],
+        ['অগ্রিম/স্বপ্রদত্ত কর ক্রেডিট', `− ${money(advanceTax)}`],
+        ['নিট বকেয়া কর', money(due)],
+        ['সম্ভাব্য অতিরিক্ত পরিশোধ', money(refundable)]
+      ];
+      const slabRows = taxCalc.rows.map(r => `<tr><td>${r.label}</td><td>${money(r.tax)}</td></tr>`).join('');
+      $('breakdown').innerHTML = `<h3 style="font-size:14px;color:var(--g);margin:20px 0 6px">কর স্ল্যাবের হিসাব</h3><table class="calc-table"><thead><tr><th>স্ল্যাব</th><th>কর</th></tr></thead><tbody>${slabRows}</tbody></table><table class="calc-table"><tbody>${rows.map(([label,value])=>`<tr><td>${label}</td><td>${value}</td></tr>`).join('')}</tbody></table>`;
+      const warnings = [];
+      warnings.push('আয়ের প্রতিটি খাতের করযোগ্য নিট আয় আইন অনুযায়ী নিরূপণ করা হয়েছে—এটি ব্যবহারকারীর দেওয়া তথ্যের ওপর নির্ভরশীল।');
+      warnings.push('সারচার্জের হিসাব নিট সম্পদ এবং একাধিক মোটরযান/৮,০০০ বর্গফুটের বেশি গৃহ-সম্পত্তির ঘোষিত তথ্যের ভিত্তিতে প্রাথমিকভাবে করা হয়েছে।');
+      warnings.push('পরিবেশ সারচার্জ, মোটরযানের অগ্রিম কর, বিশেষ উৎসের ন্যূনতম কর, টার্নওভার কর, মূলধনি আয়/বিশেষ করহার, অংশীদারি আয়ের গড়কর, বিলম্বজনিত অতিরিক্ত কর এবং পরবর্তী SRO/সংশোধনী এই ফলাফলে অন্তর্ভুক্ত নয়।');
+      $('resultWarnings').innerHTML = warnings.map(x=>`• ${x}`).join('<br>');
+      $('result').classList.remove('hidden');
+      $('result').scrollIntoView({behavior:'smooth',block:'start'});
+    });
+    $('taxForm').addEventListener('reset', () => { $('result').classList.add('hidden'); $('errorBox').classList.add('hidden'); });
+    $('printResult').addEventListener('click', () => window.print());
+  }
+  document.addEventListener('DOMContentLoaded', init);
+})();

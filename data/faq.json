@@ -1,0 +1,32 @@
+[
+  {
+    "q": "What information is needed to start?",
+    "a": "It depends on your income sources and taxpayer profile. Start with the profession-based document checklist and contact MAZIQ TAX to confirm the documents relevant to your case.",
+    "bnq": "শুরু করতে কী কী তথ্য প্রয়োজন?",
+    "bna": "আপনার আয়ের উৎস ও করদাতার ধরন অনুযায়ী প্রয়োজনীয় তথ্য ভিন্ন হতে পারে। Document Checklist দেখে প্রাথমিকভাবে প্রস্তুতি নিন এবং আপনার ক্ষেত্রে কোন নথি প্রয়োজন তা নিশ্চিত করতে যোগাযোগ করুন।"
+  },
+  {
+    "q": "Can you guarantee a tax refund or a specific tax outcome?",
+    "a": "No. Tax outcomes depend on verified facts and applicable law. No refund, tax amount or legal outcome is guaranteed.",
+    "bnq": "নির্দিষ্ট কর বা রিফান্ড নিশ্চিত করা হয় কি?",
+    "bna": "না। করের ফলাফল যাচাইকৃত তথ্য ও প্রযোজ্য আইনের ওপর নির্ভর করে। কোনো নির্দিষ্ট রিফান্ড, করের পরিমাণ বা আইনি ফলাফলের নিশ্চয়তা দেওয়া হয় না।"
+  },
+  {
+    "q": "Can I send my NID, TIN or tax documents through this website?",
+    "a": "No. This static website does not provide secure document upload. Contact us first to agree on a suitable secure document-sharing method.",
+    "bnq": "এই ওয়েবসাইটে NID, TIN বা করের নথি পাঠাতে পারব?",
+    "bna": "না। এই Static Website-এ নিরাপদ Document Upload ব্যবস্থা নেই। নথি পাঠানোর আগে উপযুক্ত নিরাপদ পদ্ধতি সম্পর্কে আমাদের সঙ্গে কথা বলুন।"
+  },
+  {
+    "q": "Does the Individual Tax Calculator show my final tax liability?",
+    "a": "No. It provides an indicative standard-slab estimate for Tax Years 2026–2027 and 2027–2028. Special-rate income, source-specific minimum tax, turnover tax, partnership averaging relief, environmental surcharge, late-filing additional tax and later legal changes may require separate professional computation.",
+    "bnq": "Individual Tax Calculator কি চূড়ান্ত করদায় দেখায়?",
+    "bna": "না। এটি ২০২৬–২০২৭ ও ২০২৭–২০২৮ করবর্ষের সাধারণ স্ল্যাব-রেট অনুযায়ী প্রাথমিক হিসাব দেয়। বিশেষ করহার, উৎসভিত্তিক ন্যূনতম কর, টার্নওভার কর, অংশীদারি আয়ের গড়কর, পরিবেশ সারচার্জ, বিলম্বজনিত অতিরিক্ত কর ও পরবর্তী আইন সংশোধনের জন্য আলাদা পেশাগত হিসাব প্রয়োজন।"
+  },
+  {
+    "q": "Is an inquiry sent automatically to MAZIQ TAX?",
+    "a": "No. The inquiry form opens a pre-filled WhatsApp message. You must review and send it yourself.",
+    "bnq": "Inquiry কি স্বয়ংক্রিয়ভাবে MAZIQ TAX-এর কাছে যায়?",
+    "bna": "না। ফর্ম পূরণ করলে WhatsApp-এ একটি প্রস্তুত মেসেজ খুলবে। আপনি যাচাই করে নিজে Send করবেন।"
+  }
+]
