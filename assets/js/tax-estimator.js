@@ -170,7 +170,9 @@
       } else if (specialAssetCondition) {
         surchargeRate = rules.surcharge.multiple_motor_vehicle_rate;
       }
-      const surcharge = taxAfterMinimum * surchargeRate;
+      // Finance Act 2026 Schedule 2 Part 2: surcharge is applied to tax computed at applicable slab rates, before rebate and minimum-tax floor.
+      const surchargeBase = taxCalc.tax;
+      const surcharge = surchargeBase * surchargeRate;
       const taxBeforeCredits = taxAfterMinimum + surcharge;
       const credits = tds + advanceTax;
       const balance = taxBeforeCredits - credits;
@@ -205,7 +207,7 @@
       warnings.push('ধারা ৭৮ অনুযায়ী রেয়াত = যোগ্য আয়ের ৩%, যোগ্য বিনিয়োগের ১০% অথবা ৳৭,৫০,০০০—এই তিনটির মধ্যে সর্বনিম্ন; বিনিয়োগের খাতভিত্তিক সীমা প্রয়োগ করা হয়েছে।');
       warnings.push('PF, Superannuation, অনুদান, যাকাত ও অন্যান্য শর্তযুক্ত বিনিয়োগের ক্ষেত্রে কেবল আইনসম্মত যোগ্য অঙ্ক লিখতে হবে; প্রয়োজনীয় অনুমোদন/প্রমাণপত্র আলাদাভাবে যাচাই করুন।');
       warnings.push('আয়ের প্রতিটি খাতের করযোগ্য নিট আয় আইন অনুযায়ী নিরূপণ করা হয়েছে—এটি ব্যবহারকারীর দেওয়া তথ্যের ওপর নির্ভরশীল।');
-      warnings.push('সারচার্জের হিসাব নিট সম্পদ এবং একাধিক মোটর কার/৮,০০০ বর্গফুটের বেশি গৃহ-সম্পত্তির ঘোষিত তথ্যের ভিত্তিতে প্রাথমিকভাবে করা হয়েছে।');
+      warnings.push('সারচার্জ স্ল্যাব অনুযায়ী রেয়াত-পূর্ব করের উপর গণনা করা হয়েছে; নিট সম্পদ, একাধিক মোটর গাড়ি/৮,০০০ বর্গফুটের বেশি গৃহ-সম্পত্তির শর্ত প্রযোজ্য।');
       warnings.push('পরিবেশ সারচার্জ, মোটরযানের অগ্রিম কর, বিশেষ উৎসের ন্যূনতম কর, টার্নওভার কর, মূলধনি আয়/বিশেষ করহার, অংশীদারি আয়ের গড়কর, বিলম্বজনিত অতিরিক্ত কর এবং পরবর্তী SRO/সংশোধনী এই ফলাফলে অন্তর্ভুক্ত নয়।');
       $('resultWarnings').innerHTML = warnings.map(x=>`• ${x}`).join('<br>');
       $('result').classList.remove('hidden');
