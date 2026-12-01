@@ -6,6 +6,50 @@
     return Number.isFinite(value) && value >= 0 ? value : NaN;
   };
   const incomeFields = ['salary','rent','agriculture','business','financial','other'];
+  const salaryFieldIds = {
+    private: ['privateBasic','privateBonus','privateAllowances','privateArrears','privatePerquisites','privateOther'],
+    government_pay_order: ['govBasic','govFestivalBonus','govOtherTaxable','govExemptAllowances','govExemptLumpGrant']
+  };
+  function calculateSalaryIncome(rules) {
+    const type = $('salaryType').value;
+    const ids = salaryFieldIds[type];
+    const amounts = {};
+    for (const id of ids) {
+      amounts[id] = number(id);
+      if (!Number.isFinite(amounts[id])) throw new Error('চাকরির বেতন-ভাতার ঘরে শূন্য বা তার বেশি বৈধ সংখ্যা লিখুন।');
+    }
+    if (type === 'government_pay_order') {
+      const taxableGross = amounts.govBasic + amounts.govFestivalBonus + amounts.govOtherTaxable;
+      const exemptAllowances = amounts.govExemptAllowances + amounts.govExemptLumpGrant;
+      return {
+        type, gross: taxableGross, exemption: 0, taxable: taxableGross,
+        exemptAllowances,
+        rows: [
+          ['সরকারি বেতন আদেশভুক্ত মূল বেতন', money(amounts.govBasic)],
+          ['উৎসব ভাতা ও বোনাস', money(amounts.govFestivalBonus)],
+          ['অন্যান্য করযোগ্য চাকরি-প্রাপ্তি', money(amounts.govOtherTaxable)],
+          ['SRO 225 অনুযায়ী করমুক্ত ভাতা ও যোগ্য লাম্পগ্র্যান্ট', money(exemptAllowances)],
+          ['চাকরি হতে করযোগ্য আয় (১/৩ অব্যাহতি নেই)', money(taxableGross)]
+        ]
+      };
+    }
+    const gross = ids.reduce((sum,id) => sum + amounts[id], 0);
+    const cap = Number(rules.employment_exemption_cap ?? 500000);
+    const exemption = Math.min(gross / 3, cap);
+    return {
+      type, gross, exemption, taxable: Math.max(0,gross-exemption), exemptAllowances: 0,
+      rows: [
+        ['চাকরি হতে মোট করযোগ্য প্রাপ্তি', money(gross)],
+        ['চাকরি হতে অব্যাহতি (১/৩ অথবা ' + money(cap) + '—যেটি কম)', '− ' + money(exemption)],
+        ['চাকরি হতে করযোগ্য আয়', money(Math.max(0,gross-exemption))]
+      ]
+    };
+  }
+  function updateSalaryMode() {
+    const govt = $('salaryType').value === 'government_pay_order';
+    $('governmentSalaryFields').classList.toggle('hidden', !govt);
+    $('privateSalaryFields').classList.toggle('hidden', govt);
+  }
 
   function slabTax(income, threshold, slabs) {
     let remaining = Math.max(0, income - threshold);
@@ -54,7 +98,11 @@
       if (unsupported.length) return renderError(`এই রিটার্নে ${unsupported.join(', ')} রয়েছে। এই সাধারণ স্ল্যাব ক্যালকুলেটর দিয়ে নির্ভরযোগ্য চূড়ান্ত হিসাব সম্ভব নয়। বিস্তারিত হিসাবের জন্য MAZIQ TAX-এর সঙ্গে যোগাযোগ করুন।`);
 
       const values = {};
-      for (const id of incomeFields) {
+      let salaryCalc;
+      try { salaryCalc = calculateSalaryIncome(rules); }
+      catch (error) { return renderError(error.message); }
+      values.salary = salaryCalc.taxable;
+      for (const id of incomeFields.filter(id => id !== 'salary')) {
         values[id] = number(id);
         if (!Number.isFinite(values[id])) return renderError('আয়ের ঘরে শূন্য বা তার বেশি বৈধ সংখ্যা লিখুন।');
       }
@@ -107,6 +155,7 @@
       $('payableKpi').textContent = money(taxBeforeCredits);
       $('balanceKpi').textContent = refundable > 0 ? `${money(refundable)} অতিরিক্ত` : money(due);
       const rows = [
+        ['চাকরি হতে করযোগ্য আয়', money(salaryCalc.taxable)],
         ['মোট সাধারণ হারে করযোগ্য আয়', money(totalIncome)],
         ['করমুক্ত সীমা', money(threshold)],
         ['স্ল্যাব অনুযায়ী রেয়াত-পূর্ব আয়কর', money(taxCalc.tax)],
@@ -121,7 +170,8 @@
         ['সম্ভাব্য অতিরিক্ত পরিশোধ', money(refundable)]
       ];
       const slabRows = taxCalc.rows.map(r => `<tr><td>${r.label}</td><td>${money(r.tax)}</td></tr>`).join('');
-      $('breakdown').innerHTML = `<h3 style="font-size:14px;color:var(--g);margin:20px 0 6px">কর স্ল্যাবের হিসাব</h3><table class="calc-table"><thead><tr><th>স্ল্যাব</th><th>কর</th></tr></thead><tbody>${slabRows}</tbody></table><table class="calc-table"><tbody>${rows.map(([label,value])=>`<tr><td>${label}</td><td>${value}</td></tr>`).join('')}</tbody></table>`;
+      const salaryRows = salaryCalc.rows.map(([label,value]) => `<tr><td>${label}</td><td>${value}</td></tr>`).join('');
+      $('breakdown').innerHTML = `<h3 style="font-size:14px;color:var(--g);margin:20px 0 6px">চাকরি হতে আয়ের হিসাব</h3><table class="calc-table"><tbody>${salaryRows}</tbody></table><h3 style="font-size:14px;color:var(--g);margin:20px 0 6px">কর স্ল্যাবের হিসাব</h3><table class="calc-table"><thead><tr><th>স্ল্যাব</th><th>কর</th></tr></thead><tbody>${slabRows}</tbody></table><table class="calc-table"><tbody>${rows.map(([label,value])=>`<tr><td>${label}</td><td>${value}</td></tr>`).join('')}</tbody></table>`;
       const warnings = [];
       warnings.push('আয়ের প্রতিটি খাতের করযোগ্য নিট আয় আইন অনুযায়ী নিরূপণ করা হয়েছে—এটি ব্যবহারকারীর দেওয়া তথ্যের ওপর নির্ভরশীল।');
       warnings.push('সারচার্জের হিসাব নিট সম্পদ এবং একাধিক মোটরযান/৮,০০০ বর্গফুটের বেশি গৃহ-সম্পত্তির ঘোষিত তথ্যের ভিত্তিতে প্রাথমিকভাবে করা হয়েছে।');
@@ -130,7 +180,9 @@
       $('result').classList.remove('hidden');
       $('result').scrollIntoView({behavior:'smooth',block:'start'});
     });
-    $('taxForm').addEventListener('reset', () => { $('result').classList.add('hidden'); $('errorBox').classList.add('hidden'); });
+    $('salaryType').addEventListener('change', updateSalaryMode);
+    updateSalaryMode();
+    $('taxForm').addEventListener('reset', () => { $('result').classList.add('hidden'); $('errorBox').classList.add('hidden'); setTimeout(updateSalaryMode,0); });
     $('printResult').addEventListener('click', () => window.print());
   }
   document.addEventListener('DOMContentLoaded', init);
