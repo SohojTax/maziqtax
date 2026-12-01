@@ -4,11 +4,11 @@
     "icon": "▤",
     "bn": {
       "title": "ব্যক্তিগত আয়কর রিটার্ন",
-      "description": "চাকরি, পেশা, বাড়িভাড়া, বিনিয়োগ ও অন্যান্য আয়ের তথ্যের ভিত্তিতে রিটার্ন প্রস্তুতিতে সহায়তা।"
+      "description": "চাকরি, পেশা, বাড়িভাড়া, বিনিয়োগ ও অন্যান্য আয়ের তথ্যের ভিত্তিতে প্রযোজ্য করবর্ষের রিটার্ন প্রস্তুতি ও নথি পর্যালোচনায় সহায়তা।"
     },
     "en": {
       "title": "Individual Income Tax Return",
-      "description": "Assistance preparing returns based on employment, profession, rental, investment and other income."
+      "description": "Assistance preparing individual returns and reviewing supporting information for the relevant tax year, including employment, professional, rental and investment income."
     }
   },
   {
@@ -16,23 +16,23 @@
     "icon": "▥",
     "bn": {
       "title": "ব্যবসায়িক আয়কর রিটার্ন",
-      "description": "ব্যবসা ও প্রতিষ্ঠানের আয়-ব্যয়, হিসাব এবং প্রাসঙ্গিক তথ্যের ভিত্তিতে রিটার্ন প্রস্তুতির সহায়তা।"
+      "description": "ব্যবসার আয়-ব্যয়, হিসাব, আর্থিক তথ্য ও প্রাসঙ্গিক নথির ভিত্তিতে ব্যবসায়িক আয়কর রিটার্ন প্রস্তুতিতে সহায়তা।"
     },
     "en": {
       "title": "Business Income Tax Return",
-      "description": "Return preparation assistance based on business income, expenses, accounts and relevant records."
+      "description": "Assistance preparing business income tax returns using business income and expense information, accounts and relevant supporting documents."
     }
   },
   {
     "slug": "tax-review",
     "icon": "∑",
     "bn": {
-      "title": "কর হিসাব ও পর্যালোচনা",
-      "description": "প্রযোজ্য বিধান ও প্রাপ্ত নথি অনুযায়ী কর হিসাব এবং রিটার্নের তথ্য পর্যালোচনায় সহায়তা।"
+      "title": "কর হিসাব ও রিটার্ন পর্যালোচনা",
+      "description": "প্রাপ্ত তথ্য ও নথি এবং প্রযোজ্য বিধান বিবেচনায় কর হিসাব, TDS তথ্য ও রিটার্নের সামঞ্জস্য পর্যালোচনা।"
     },
     "en": {
-      "title": "Tax Computation & Review",
-      "description": "Assistance reviewing return information and computing tax based on applicable rules and documents."
+      "title": "Tax Computation & Return Review",
+      "description": "Review of tax computations, TDS information and return consistency based on available documents and applicable tax provisions."
     }
   },
   {
@@ -40,23 +40,47 @@
     "icon": "◎",
     "bn": {
       "title": "TIN ও e-Return সহায়তা",
-      "description": "TIN-সংক্রান্ত সাধারণ নির্দেশনা এবং অনলাইন রিটার্ন দাখিলের প্রক্রিয়ায় প্রয়োজনীয় সহায়তা।"
+      "description": "TIN-সংক্রান্ত সাধারণ নির্দেশনা, e-Return প্রস্তুতি এবং অনলাইন দাখিল প্রক্রিয়া বুঝতে সহায়তা।"
     },
     "en": {
       "title": "TIN & e-Return Assistance",
-      "description": "Guidance on TIN-related matters and assistance with the online return filing process."
+      "description": "Guidance on TIN-related matters, e-Return preparation and understanding the online filing process."
     }
   },
   {
     "slug": "tax-planning",
     "icon": "⌁",
     "bn": {
-      "title": "কর পরিকল্পনা",
-      "description": "প্রাসঙ্গিক তথ্য ও প্রযোজ্য বিধান বিবেচনায় কর পরিকল্পনা বিষয়ে আলোচনা।"
+      "title": "কর পরিকল্পনা ও পরামর্শ",
+      "description": "প্রাসঙ্গিক আয়, বিনিয়োগ, নথি ও প্রযোজ্য আইনি বিধান বিবেচনায় কর পরিকল্পনা বিষয়ে আলোচনা।"
     },
     "en": {
-      "title": "Tax Planning",
-      "description": "Discussion of tax planning based on relevant facts and applicable provisions."
+      "title": "Tax Planning & Consultation",
+      "description": "Discussion of tax planning in light of relevant income, investments, supporting documents and applicable legal provisions."
+    }
+  },
+  {
+    "slug": "vat-compliance",
+    "icon": "▧",
+    "bn": {
+      "title": "VAT ও উৎসে VAT সহায়তা",
+      "description": "প্রযোজ্য VAT নথি, রিটার্ন প্রস্তুতি, উৎসে VAT কর্তন ও সংশ্লিষ্ট কমপ্লায়েন্স বিষয়ে সহায়তা।"
+    },
+    "en": {
+      "title": "VAT & VDS Compliance Support",
+      "description": "Assistance with relevant VAT records, return preparation, VAT deduction at source and related compliance matters."
+    }
+  },
+  {
+    "slug": "accounting-compliance",
+    "icon": "▦",
+    "bn": {
+      "title": "হিসাবরক্ষণ ও ব্যবসায়িক কমপ্লায়েন্স",
+      "description": "লেনদেনের তথ্য গুছানো, হিসাবের প্রতিবেদন প্রস্তুতি এবং প্রাসঙ্গিক ব্যবসায়িক কমপ্লায়েন্স বিষয়ে সহায়তা।"
+    },
+    "en": {
+      "title": "Accounting & Business Compliance",
+      "description": "Assistance organising transaction records, preparing accounting information and addressing relevant business compliance requirements."
     }
   }
 ]
