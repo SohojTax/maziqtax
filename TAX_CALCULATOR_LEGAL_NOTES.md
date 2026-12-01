@@ -71,3 +71,22 @@ Primary references:
 - SRO No. 225-Law/Income Tax-07/2023, Bangladesh Gazette, 17 July 2023: https://www.dpp.gov.bd/upload_file/gazettes/49519_94209.pdf
 
 **User input limitation:** This is a guided computation, not an automated payslip parser. The taxpayer must classify each annual amount correctly and confirm that they fall within SRO 225. If SRO applicability or the legal treatment of any receipt is uncertain, obtain professional review before filing.
+
+
+## Investment rebate calculator update — 1 December 2026
+
+The single manually-entered eligible-investment total has been replaced by category-wise inputs. The calculator applies these explicit statutory caps automatically: life-insurance premium is limited to 10% of actual sum assured; Government securities are capped at BDT 500,000; eligible unit certificates / mutual funds / ETFs / joint investment scheme units are capped at BDT 500,000; eligible scheduled-bank or finance-company DPS is capped at BDT 120,000. Other categories (qualifying provident funds, approved superannuation, Universal Pension Scheme contributions, listed shares, qualifying Zakat/donations and approved benevolent/group-insurance contributions) are totalled from user-entered qualifying amounts and remain subject to the applicable statutory conditions and other schedule limits.
+
+For Tax Years 2026–2027 and 2027–2028, section 78 rebate is the lower of:
+- 3% of qualifying total income (A);
+- 10% of eligible investment and expenditure (B); or
+- BDT 750,000.
+
+Finance Act 2026, section 61, effective 1 July 2026, amended the investment rate from 15% to 10% and the maximum from BDT 1,000,000 to BDT 750,000. A is defaulted to ordinary-rate taxable income because special-rate income, partnership share income and final-tax income cases are blocked by this estimator. The calculator no longer asks the taxpayer to manually enter A or a single investment total.
+
+Primary sources:
+- Income Tax Act 2023, section 78, current amendment notes: https://bdlaws.minlaw.gov.bd/act-1429/section-51908.html?lang=bn
+- Income Tax Act 2023, Sixth Schedule Part 3, paragraphs 1–2: https://nbr.gov.bd/uploads/acts/Income_tax_act_2023.pdf
+- Finance Act 2026 (Act No. 96 of 2026), section 61: https://nbr.gov.bd/regulations/acts/finance-acts/eng/contents/eng
+
+Limitations: statutory conditions and sub-limits for PF, superannuation, listed shares, Zakat, donations, benevolent funds and group insurance are not inferred from a simple amount field. Users must enter only amounts supported by eligibility and evidence. This module remains an estimate, not a full return computation.
