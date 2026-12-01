@@ -45,6 +45,29 @@
       ]
     };
   }
+  function calculateEligibleInvestment() {
+    const ids = ['lifeInsurancePremium','lifeInsuranceSumAssured','providentFund','superannuationFund','governmentSecurities','fundUnits','dps','universalPension','listedShares','zakatDonation','approvedDonation','benevolentFund'];
+    const v = {};
+    for (const id of ids) {
+      v[id] = number(id);
+      if (!Number.isFinite(v[id])) throw new Error('বিনিয়োগের প্রতিটি ঘরে শূন্য বা তার বেশি বৈধ সংখ্যা লিখুন।');
+    }
+    const rows = [
+      ['জীবনবিমা (প্রিমিয়াম অথবা বিমাকৃত অঙ্কের ১০%—যেটি কম)', Math.min(v.lifeInsurancePremium, v.lifeInsuranceSumAssured * 0.10)],
+      ['যোগ্য PF / GPF / Recognized PF অবদান', v.providentFund],
+      ['অনুমোদিত Superannuation Fund', v.superannuationFund],
+      ['সরকারি সিকিউরিটিজ (সর্বোচ্চ ৳৫ লাখ)', Math.min(v.governmentSecurities, 500000)],
+      ['Mutual Fund / ETF / Unit Certificate (সর্বোচ্চ ৳৫ লাখ)', Math.min(v.fundUnits, 500000)],
+      ['DPS (সর্বোচ্চ ৳১.২০ লাখ)', Math.min(v.dps, 120000)],
+      ['সর্বজনীন পেনশন স্কিম', v.universalPension],
+      ['তালিকাভুক্ত শেয়ার', v.listedShares],
+      ['যোগ্য যাকাত ফান্ডে প্রদান', v.zakatDonation],
+      ['অন্যান্য অনুমোদিত অনুদান', v.approvedDonation],
+      ['অনুমোদিত Benevolent Fund / Group Insurance', v.benevolentFund]
+    ];
+    return { total: rows.reduce((sum, row) => sum + row[1], 0), rows };
+  }
+
   function updateSalaryMode() {
     const govt = $('salaryType').value === 'government_pay_order';
     $('governmentSalaryFields').classList.toggle('hidden', !govt);
@@ -107,14 +130,15 @@
         if (!Number.isFinite(values[id])) return renderError('আয়ের ঘরে শূন্য বা তার বেশি বৈধ সংখ্যা লিখুন।');
       }
       const disabledDependents = number('disabledDependents');
-      const eligibleInvestment = number('eligibleInvestment');
+      let investmentCalc;
+      try { investmentCalc = calculateEligibleInvestment(); }
+      catch (error) { return renderError(error.message); }
+      const eligibleInvestment = investmentCalc.total;
       const netWealth = number('netWealth');
       const houseArea = number('houseArea');
       const tds = number('tds');
       const advanceTax = number('advanceTax');
-      const qualifyingRaw = $('qualifyingIncome').value.trim();
-      const qualifyingInput = qualifyingRaw === '' ? null : number('qualifyingIncome');
-      if ([disabledDependents,eligibleInvestment,netWealth,houseArea,tds,advanceTax].some(v => !Number.isFinite(v)) || (qualifyingInput !== null && !Number.isFinite(qualifyingInput))) return renderError('অন্যান্য ঘরগুলোতে শূন্য বা তার বেশি বৈধ সংখ্যা লিখুন।');
+      if ([disabledDependents,netWealth,houseArea,tds,advanceTax].some(v => !Number.isFinite(v))) return renderError('অন্যান্য ঘরগুলোতে শূন্য বা তার বেশি বৈধ সংখ্যা লিখুন।');
       if (disabledDependents > 20) return renderError('প্রতিবন্ধী সন্তান/পোষ্যের সংখ্যা সর্বোচ্চ ২০ হতে পারে।');
       if (disabledDependents > 0 && !$('claimsDisabledDependent').checked) return renderError('অতিরিক্ত করমুক্ত সীমা দাবি করতে হলে যোগ্য পিতা/মাতা/আইনগত অভিভাবক হওয়ার ঘোষণা নিশ্চিত করুন।');
 
@@ -123,7 +147,7 @@
       const baseThreshold = rules.tax_free_thresholds[category];
       const threshold = baseThreshold + disabledDependents * rules.tax_free_thresholds.disabled_dependent_additional;
       const taxCalc = slabTax(totalIncome, threshold, rules.slabs);
-      const qualifyingIncome = qualifyingInput === null ? totalIncome : Math.min(qualifyingInput, totalIncome);
+      const qualifyingIncome = totalIncome;
       const rebate = Math.min(
         qualifyingIncome * rules.rebate.qualifying_income_rate,
         eligibleInvestment * rules.rebate.eligible_investment_rate,
@@ -154,8 +178,10 @@
       $('grossKpi').textContent = money(taxCalc.tax);
       $('payableKpi').textContent = money(taxBeforeCredits);
       $('balanceKpi').textContent = refundable > 0 ? `${money(refundable)} অতিরিক্ত` : money(due);
+      const investmentRows = investmentCalc.rows.map(([label, amount]) => `<tr><td>${label}</td><td>${money(amount)}</td></tr>`).join('');
       const rows = [
         ['চাকরি হতে করযোগ্য আয়', money(salaryCalc.taxable)],
+        ['যোগ্য বিনিয়োগ ও ব্যয়ের মোট অঙ্ক', money(eligibleInvestment)],
         ['মোট সাধারণ হারে করযোগ্য আয়', money(totalIncome)],
         ['করমুক্ত সীমা', money(threshold)],
         ['স্ল্যাব অনুযায়ী রেয়াত-পূর্ব আয়কর', money(taxCalc.tax)],
@@ -171,8 +197,10 @@
       ];
       const slabRows = taxCalc.rows.map(r => `<tr><td>${r.label}</td><td>${money(r.tax)}</td></tr>`).join('');
       const salaryRows = salaryCalc.rows.map(([label,value]) => `<tr><td>${label}</td><td>${value}</td></tr>`).join('');
-      $('breakdown').innerHTML = `<h3 style="font-size:14px;color:var(--g);margin:20px 0 6px">চাকরি হতে আয়ের হিসাব</h3><table class="calc-table"><tbody>${salaryRows}</tbody></table><h3 style="font-size:14px;color:var(--g);margin:20px 0 6px">কর স্ল্যাবের হিসাব</h3><table class="calc-table"><thead><tr><th>স্ল্যাব</th><th>কর</th></tr></thead><tbody>${slabRows}</tbody></table><table class="calc-table"><tbody>${rows.map(([label,value])=>`<tr><td>${label}</td><td>${value}</td></tr>`).join('')}</tbody></table>`;
+      $('breakdown').innerHTML = `<h3 style="font-size:14px;color:var(--g);margin:20px 0 6px">চাকরি হতে আয়ের হিসাব</h3><table class="calc-table"><tbody>${salaryRows}</tbody></table><h3 style="font-size:14px;color:var(--g);margin:20px 0 6px">বিনিয়োগের যোগ্য অঙ্ক নিরূপণ</h3><table class="calc-table"><tbody>${investmentRows}<tr><th>মোট যোগ্য বিনিয়োগ ও ব্যয়</th><th>${money(eligibleInvestment)}</th></tr></tbody></table><h3 style="font-size:14px;color:var(--g);margin:20px 0 6px">কর স্ল্যাবের হিসাব</h3><table class="calc-table"><thead><tr><th>স্ল্যাব</th><th>কর</th></tr></thead><tbody>${slabRows}</tbody></table><table class="calc-table"><tbody>${rows.map(([label,value])=>`<tr><td>${label}</td><td>${value}</td></tr>`).join('')}</tbody></table>`;
       const warnings = [];
+      warnings.push('ধারা ৭৮ অনুযায়ী রেয়াত = যোগ্য আয়ের ৩%, যোগ্য বিনিয়োগের ১০% অথবা ৳৭,৫০,০০০—এই তিনটির মধ্যে সর্বনিম্ন; বিনিয়োগের খাতভিত্তিক সীমা প্রয়োগ করা হয়েছে।');
+      warnings.push('PF, Superannuation, অনুদান, যাকাত ও অন্যান্য শর্তযুক্ত বিনিয়োগের ক্ষেত্রে কেবল আইনসম্মত যোগ্য অঙ্ক লিখতে হবে; প্রয়োজনীয় অনুমোদন/প্রমাণপত্র আলাদাভাবে যাচাই করুন।');
       warnings.push('আয়ের প্রতিটি খাতের করযোগ্য নিট আয় আইন অনুযায়ী নিরূপণ করা হয়েছে—এটি ব্যবহারকারীর দেওয়া তথ্যের ওপর নির্ভরশীল।');
       warnings.push('সারচার্জের হিসাব নিট সম্পদ এবং একাধিক মোটরযান/৮,০০০ বর্গফুটের বেশি গৃহ-সম্পত্তির ঘোষিত তথ্যের ভিত্তিতে প্রাথমিকভাবে করা হয়েছে।');
       warnings.push('পরিবেশ সারচার্জ, মোটরযানের অগ্রিম কর, বিশেষ উৎসের ন্যূনতম কর, টার্নওভার কর, মূলধনি আয়/বিশেষ করহার, অংশীদারি আয়ের গড়কর, বিলম্বজনিত অতিরিক্ত কর এবং পরবর্তী SRO/সংশোধনী এই ফলাফলে অন্তর্ভুক্ত নয়।');
