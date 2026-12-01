@@ -156,7 +156,10 @@
       );
       const afterRebate = Math.max(0, taxCalc.tax - rebate);
       const aboveThreshold = totalIncome > threshold;
-      const minimumTax = aboveThreshold ? ($('newTaxpayer').value === 'yes' ? rules.minimum_tax.new_taxpayer : rules.minimum_tax.regular) : 0;
+      const area = $('taxpayerArea').value;
+      const minimumTax = aboveThreshold
+        ? ($('newTaxpayer').value === 'yes' ? rules.minimum_tax.new_taxpayer : (rules.minimum_tax.area?.[area] ?? rules.minimum_tax.regular))
+        : 0;
       const taxAfterMinimum = Math.max(afterRebate, minimumTax);
 
       const multipleVehicles = $('multipleVehicles').checked;
@@ -187,7 +190,7 @@
         ['স্ল্যাব অনুযায়ী রেয়াত-পূর্ব আয়কর', money(taxCalc.tax)],
         ['বিনিয়োগজনিত কর রেয়াত', `− ${money(rebate)}`],
         ['রেয়াত-পরবর্তী কর', money(afterRebate)],
-        ['ন্যূনতম কর', money(minimumTax)],
+        ['অবস্থানভিত্তিক ন্যূনতম কর', money(minimumTax)],
         ['ন্যূনতম করসহ আয়কর', money(taxAfterMinimum)],
         [`সারচার্জ (${(surchargeRate*100).toFixed(0)}%)`, money(surcharge)],
         ['TDS/TCS ক্রেডিট', `− ${money(tds)}`],
@@ -199,6 +202,7 @@
       const salaryRows = salaryCalc.rows.map(([label,value]) => `<tr><td>${label}</td><td>${value}</td></tr>`).join('');
       $('breakdown').innerHTML = `<h3 style="font-size:14px;color:var(--g);margin:20px 0 6px">চাকরি হতে আয়ের হিসাব</h3><table class="calc-table"><tbody>${salaryRows}</tbody></table><h3 style="font-size:14px;color:var(--g);margin:20px 0 6px">বিনিয়োগের যোগ্য অঙ্ক নিরূপণ</h3><table class="calc-table"><tbody>${investmentRows}<tr><th>মোট যোগ্য বিনিয়োগ ও ব্যয়</th><th>${money(eligibleInvestment)}</th></tr></tbody></table><h3 style="font-size:14px;color:var(--g);margin:20px 0 6px">কর স্ল্যাবের হিসাব</h3><table class="calc-table"><thead><tr><th>স্ল্যাব</th><th>আয়</th><th>হার</th><th>কর</th></tr></thead><tbody>${slabRows}</tbody></table><table class="calc-table"><tbody>${rows.map(([label,value])=>`<tr><td>${label}</td><td>${value}</td></tr>`).join('')}</tbody></table>`;
       const warnings = [];
+      warnings.push('করমুক্ত সীমা ও ন্যূনতম কর করবর্ষ এবং করদাতার অবস্থান অনুযায়ী নির্ধারণ করা হয়েছে।');
       warnings.push('ধারা ৭৮ অনুযায়ী রেয়াত = যোগ্য আয়ের ৩%, যোগ্য বিনিয়োগের ১০% অথবা ৳৭,৫০,০০০—এই তিনটির মধ্যে সর্বনিম্ন; বিনিয়োগের খাতভিত্তিক সীমা প্রয়োগ করা হয়েছে।');
       warnings.push('PF, Superannuation, অনুদান, যাকাত ও অন্যান্য শর্তযুক্ত বিনিয়োগের ক্ষেত্রে কেবল আইনসম্মত যোগ্য অঙ্ক লিখতে হবে; প্রয়োজনীয় অনুমোদন/প্রমাণপত্র আলাদাভাবে যাচাই করুন।');
       warnings.push('আয়ের প্রতিটি খাতের করযোগ্য নিট আয় আইন অনুযায়ী নিরূপণ করা হয়েছে—এটি ব্যবহারকারীর দেওয়া তথ্যের ওপর নির্ভরশীল।');
