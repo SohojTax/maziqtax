@@ -140,3 +140,42 @@ Primary sources:
 - Official Gazette, 30 June 2026, Schedule 2: https://www.dpp.gov.bd/upload_file/gazettes/2026-06-30-20421.pdf
 
 The current code uses the enacted thresholds and minimum tax. Net wealth surcharge bands are already reflected in the calculator rules. Environment surcharge remains explicitly excluded until vehicle-wise engine capacity inputs and test cases are implemented.
+
+
+## Final NBR Income Tax Guide 2026–2027 review — corrected 1 December 2026
+
+The NBR Income Tax Guide 2026–2027 (published 24 September 2026; guide dated 1 September 2026) was checked directly. The applicable 2026–27 thresholds are:
+- General individual: BDT 400,000.
+- Female / age 65+: BDT 450,000.
+- Third gender / person with disability: BDT 525,000.
+- Gazetted war-wounded freedom fighter / gazetted July warrior: BDT 550,000.
+- Additional BDT 50,000 for each eligible disabled child/dependent, one parent/legal guardian only.
+
+The slab rates are:
+- First BDT 400,000: 0%.
+- Next BDT 300,000: 10%.
+- Next BDT 400,000: 15%.
+- Next BDT 500,000: 20%.
+- Next BDT 2,000,000: 25%.
+- Remaining income: 30%.
+
+Minimum tax for AY 2026–27: BDT 5,000 if total income exceeds the applicable exemption threshold and tax after rebate is below BDT 5,000; qualifying new taxpayer BDT 1,000. No location-based variation applies.
+
+Surcharge under Finance Act 2026 Schedule 2 Part 2:
+- Up to BDT 40,000,000 net wealth: nil.
+- Above BDT 40,000,000 up to BDT 100,000,000: 10%.
+- Above BDT 100,000,000 up to BDT 200,000,000: 20%.
+- Above BDT 200,000,000 up to BDT 500,000,000: 30%.
+- Above BDT 500,000,000: 35%.
+- The 10% trigger also applies where the individual has more than one “motor vehicle” as legally defined, or house property area exceeds 8,000 square feet; statutory definition excludes specified classes (e.g. buses, minibuses, trucks, pickups, auto-rickshaws and motorcycles).
+
+Critical calculation-order correction: NBR Guide 2026–27, Chapter 4, pages 50–52 and 62–63, states that surcharge is computed on the tax amount calculated by applying the applicable slab rates, excluding environmental surcharge. It is not computed on the amount after investment rebate or the minimum-tax floor. The calculator now uses gross slab tax (before rebate/minimum tax) as the surcharge base. Minimum tax is then applied to tax after rebate; surcharge is shown separately.
+
+The calculator still does NOT calculate environmental surcharge or motor-vehicle advance tax; these are distinct from wealth-based surcharge and must not be represented as included.
+
+Primary official source:
+- NBR Income Tax Guide 2026–2027: https://nbr.gov.bd/uploads/publications/Aykor_Nirdashikha_2026-2027_BG_Press_Modify_Copy.pdf
+- NBR Income Tax Paripatra 2026–2027: https://nbr.gov.bd/uploads/paripatra/Aykor_Poripothro_2026-2027_BG_Press_Modify_Copy.pdf
+- Finance Act 2026, Act No. 96 of 2026, Schedule 2: https://nbr.gov.bd/uploads/acts/Finance_Act_2026.pdf
+
+Note: For AY 2027–28, the calculator currently carries forward the statutory slab/threshold set for that year based on Finance Act 2026; review future amending law/SRO before the next filing season.
