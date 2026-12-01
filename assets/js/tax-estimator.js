@@ -156,9 +156,8 @@
       );
       const afterRebate = Math.max(0, taxCalc.tax - rebate);
       const aboveThreshold = totalIncome > threshold;
-      const area = $('taxpayerArea').value;
       const minimumTax = aboveThreshold
-        ? ($('newTaxpayer').value === 'yes' ? rules.minimum_tax.new_taxpayer : (rules.minimum_tax.area?.[area] ?? rules.minimum_tax.regular))
+        ? ($('newTaxpayer').value === 'yes' ? rules.minimum_tax.new_taxpayer : rules.minimum_tax.regular)
         : 0;
       const taxAfterMinimum = Math.max(afterRebate, minimumTax);
 
@@ -190,7 +189,7 @@
         ['স্ল্যাব অনুযায়ী রেয়াত-পূর্ব আয়কর', money(taxCalc.tax)],
         ['বিনিয়োগজনিত কর রেয়াত', `− ${money(rebate)}`],
         ['রেয়াত-পরবর্তী কর', money(afterRebate)],
-        ['অবস্থানভিত্তিক ন্যূনতম কর', money(minimumTax)],
+        ['ন্যূনতম কর', money(minimumTax)],
         ['ন্যূনতম করসহ আয়কর', money(taxAfterMinimum)],
         [`সারচার্জ (${(surchargeRate*100).toFixed(0)}%)`, money(surcharge)],
         ['TDS/TCS ক্রেডিট', `− ${money(tds)}`],
@@ -206,7 +205,7 @@
       warnings.push('ধারা ৭৮ অনুযায়ী রেয়াত = যোগ্য আয়ের ৩%, যোগ্য বিনিয়োগের ১০% অথবা ৳৭,৫০,০০০—এই তিনটির মধ্যে সর্বনিম্ন; বিনিয়োগের খাতভিত্তিক সীমা প্রয়োগ করা হয়েছে।');
       warnings.push('PF, Superannuation, অনুদান, যাকাত ও অন্যান্য শর্তযুক্ত বিনিয়োগের ক্ষেত্রে কেবল আইনসম্মত যোগ্য অঙ্ক লিখতে হবে; প্রয়োজনীয় অনুমোদন/প্রমাণপত্র আলাদাভাবে যাচাই করুন।');
       warnings.push('আয়ের প্রতিটি খাতের করযোগ্য নিট আয় আইন অনুযায়ী নিরূপণ করা হয়েছে—এটি ব্যবহারকারীর দেওয়া তথ্যের ওপর নির্ভরশীল।');
-      warnings.push('সারচার্জের হিসাব নিট সম্পদ এবং একাধিক মোটরযান/৮,০০০ বর্গফুটের বেশি গৃহ-সম্পত্তির ঘোষিত তথ্যের ভিত্তিতে প্রাথমিকভাবে করা হয়েছে।');
+      warnings.push('সারচার্জের হিসাব নিট সম্পদ এবং একাধিক মোটর কার/৮,০০০ বর্গফুটের বেশি গৃহ-সম্পত্তির ঘোষিত তথ্যের ভিত্তিতে প্রাথমিকভাবে করা হয়েছে।');
       warnings.push('পরিবেশ সারচার্জ, মোটরযানের অগ্রিম কর, বিশেষ উৎসের ন্যূনতম কর, টার্নওভার কর, মূলধনি আয়/বিশেষ করহার, অংশীদারি আয়ের গড়কর, বিলম্বজনিত অতিরিক্ত কর এবং পরবর্তী SRO/সংশোধনী এই ফলাফলে অন্তর্ভুক্ত নয়।');
       $('resultWarnings').innerHTML = warnings.map(x=>`• ${x}`).join('<br>');
       $('result').classList.remove('hidden');
