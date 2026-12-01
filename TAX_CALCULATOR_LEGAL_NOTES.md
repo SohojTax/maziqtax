@@ -57,3 +57,17 @@ All configured values are stored in `data/tax-rules.json`. Before adding a new t
 - Surcharge smoke test: BDT 700,000 income with declared net assets below BDT 4 crore but more than one qualifying motor vehicle applies the 10% surcharge condition.
 
 These tests validate the implemented formula paths only; they do not establish that every taxpayer fact pattern is covered.
+
+
+## Salary income computation added — 1 December 2026
+
+The browser calculator now has two salary modes:
+
+1. **Private / non-SRO employment:** annual basic pay, bonuses, taxable allowances, arrears, perquisites and other taxable employment receipts are totalled. The exemption is the lower of one-third of gross employment income or BDT 500,000 under Sixth Schedule Part I paragraph 27. The user must enter amounts after excluding legally non-taxable reimbursements and other specific exemptions.
+2. **Government pay-order employee:** SRO No. 225-Law/Income Tax-07/2023 mode totals basic pay, festival allowance/bonus and other taxable employment receipts. Only allowances/benefits listed in the applicable government pay order and qualifying retirement lump grant are excluded. The paragraph 27 one-third/BDT 500,000 exemption is not applied.
+
+Primary references:
+- NBR Income Tax Guide 2026–2027, pages 20–27 and examples: https://www.taxeszone17.gov.bd/upload/4ddcbd905c702fd28f048348d2c2338e.pdf
+- SRO No. 225-Law/Income Tax-07/2023, Bangladesh Gazette, 17 July 2023: https://www.dpp.gov.bd/upload_file/gazettes/49519_94209.pdf
+
+**User input limitation:** This is a guided computation, not an automated payslip parser. The taxpayer must classify each annual amount correctly and confirm that they fall within SRO 225. If SRO applicability or the legal treatment of any receipt is uncertain, obtain professional review before filing.
