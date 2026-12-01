@@ -90,3 +90,19 @@ Primary sources:
 - Finance Act 2026 (Act No. 96 of 2026), section 61: https://nbr.gov.bd/regulations/acts/finance-acts/eng/contents/eng
 
 Limitations: statutory conditions and sub-limits for PF, superannuation, listed shares, Zakat, donations, benevolent funds and group insurance are not inferred from a simple amount field. Users must enter only amounts supported by eligibility and evidence. This module remains an estimate, not a full return computation.
+
+
+## Correction: thresholds and area-based minimum tax — 1 December 2026
+
+Corrected both Tax Year 2026–27 and 2027–28 based on NBR Budget Speech 2026 and Finance Act 2026:
+- General: BDT 375,000
+- Female / age 65+: BDT 425,000
+- Third gender / person with disability: BDT 500,000
+- Gazetted war-wounded freedom fighter / July warrior: BDT 525,000
+- Eligible parent/guardian additional threshold: BDT 50,000 per eligible dependent, subject to statutory declaration.
+- Minimum tax when income exceeds applicable threshold: Dhaka North/South and Chattogram City Corporations BDT 5,000; other City Corporations BDT 4,000; outside City Corporations BDT 3,000; qualifying new taxpayer BDT 1,000.
+
+The estimator now requires a location category for minimum tax. Official sources:
+- NBR Budget Speech 2026, tax-free thresholds: https://nbr.gov.bd/uploads/budget/Budget_Speech_Bangla.pdf
+- NBR Budget 2026 appendix / individual slabs: https://nbr.gov.bd/uploads/budget/Bangla.pdf
+- NBR FAQ on minimum tax location: https://nbr.gov.bd/faq/income-tax-faq
