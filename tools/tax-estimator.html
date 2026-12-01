@@ -9,6 +9,61 @@
     .calc-wrap{max-width:980px;margin:auto}.calc-section{border:1px solid var(--line);border-radius:11px;padding:20px;margin:18px 0;background:#fff}.calc-section h2{font-size:18px;color:var(--g);margin:0 0 6px}.calc-section>p{font-size:12px;color:var(--muted);margin:0 0 16px}.calc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.calc-field label{display:block;font-size:11px;font-weight:700;color:var(--g);margin-bottom:6px;letter-spacing:0;text-transform:none}.calc-field input,.calc-field select{width:100%;padding:11px;border:1px solid #d7e1da;border-radius:7px;font:inherit;font-size:13px}.calc-field small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.calc-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.calc-check{display:flex;gap:9px;align-items:flex-start;font-size:12px;color:#34463c}.calc-check input{width:auto;margin-top:5px}.calc-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.calc-result{margin-top:20px}.calc-result h2{margin:0 0 12px;color:var(--g)}.calc-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.calc-kpi{background:#f4f8f5;border:1px solid #e2e8e4;border-radius:9px;padding:14px}.calc-kpi small{display:block;color:var(--muted);font-size:10px}.calc-kpi strong{display:block;color:var(--g);font-size:20px;margin-top:4px}.calc-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:12px}.calc-table td,.calc-table th{padding:9px;border-bottom:1px solid var(--line);text-align:left}.calc-table td:last-child,.calc-table th:last-child{text-align:right;font-variant-numeric:tabular-nums}.calc-warning{background:#fff7e5;border-left:3px solid var(--gold);padding:12px 14px;border-radius:6px;color:#665329;font-size:11px;margin:14px 0}.calc-error{background:#fff0ef;border-left:3px solid #b84b42;padding:12px 14px;border-radius:6px;color:#71332e;font-size:12px;margin:14px 0}.calc-source{font-size:11px;color:var(--muted);margin-top:15px}.calc-source a{color:var(--g2);text-decoration:underline}.hidden{display:none!important}
     @media(max-width:650px){.calc-grid,.calc-checks{grid-template-columns:1fr}.calc-kpis{grid-template-columns:1fr}.calc-section{padding:15px}.calc-table{font-size:11px}}
     @media print{.header,.page-hero,.calc-actions,.no-print{display:none!important}.content{padding:0}.calc-section{break-inside:avoid}.calc-result{display:block!important}}
+
+    /* MAZIQ TAX calculator accessibility and dashboard refresh */
+    .calc-wrap{max-width:1080px}
+    .calc-section{border-radius:16px;padding:26px;margin:22px 0;box-shadow:0 8px 26px rgba(16,69,47,.045)}
+    .calc-section h2{font-size:21px;line-height:1.45;margin-bottom:8px}
+    .calc-section>p{font-size:14px;line-height:1.8;margin-bottom:20px}
+    .calc-field label{font-size:14px;line-height:1.55;letter-spacing:0;margin-bottom:8px}
+    .calc-field input,.calc-field select{font-size:16px;min-height:48px;padding:12px 14px;border-radius:9px}
+    .calc-field small{font-size:12.5px;line-height:1.7;margin-top:7px}
+    .calc-grid{gap:18px}
+    .calc-check{font-size:14px;line-height:1.65}
+    .calc-warning,.calc-error{font-size:13px;line-height:1.8;padding:14px 16px}
+    .calc-kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0 24px}
+    .calc-kpi{border-radius:14px;padding:20px;min-height:116px;display:flex;flex-direction:column;justify-content:center}
+    .calc-kpi:first-child{background:#10452f;color:#fff;border-color:#10452f}
+    .calc-kpi:first-child small,.calc-kpi:first-child strong{color:#fff}
+    .calc-kpi small{font-size:13px;line-height:1.6}
+    .calc-kpi strong{font-size:clamp(22px,2.3vw,30px);line-height:1.3;overflow-wrap:anywhere}
+    .calc-table{font-size:14px;line-height:1.65;margin:14px 0 24px}
+    .calc-table td,.calc-table th{padding:12px 13px}
+    .calc-table thead th{background:#f0f5f1;color:var(--g);font-weight:800}
+    .calc-result h2{font-size:23px}
+    .calc-result h3{font-size:17px!important;line-height:1.5!important;margin-top:28px!important}
+    .calc-source{font-size:13px;line-height:1.8}
+    .calc-actions .btn{font-size:14px;min-height:48px}
+    .page-hero h1{font-size:clamp(30px,4vw,42px);line-height:1.3}
+    .page-hero p{font-size:16px;line-height:1.7}
+    .notice{font-size:14px;line-height:1.8;padding:16px 18px}
+    .header .brand small{font-size:10px}
+    @media(max-width:760px){
+      .calc-section{padding:20px;margin:17px 0}
+      .calc-grid,.calc-checks{grid-template-columns:1fr}
+      .calc-kpis{grid-template-columns:1fr;gap:10px}
+      .calc-kpi{min-height:88px;padding:16px 18px}
+      .calc-kpi strong{font-size:25px}
+      .calc-table{display:block;max-width:100%;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;font-size:13px}
+      .calc-table td,.calc-table th{padding:10px}
+      .calc-section h2{font-size:19px}
+      .calc-section>p{font-size:13.5px}
+      .calc-field label{font-size:14px}
+      .calc-field small{font-size:12px}
+      .calc-check{font-size:13.5px}
+      .page-hero{padding:36px 0}
+      .content{padding:30px 0}
+    }
+    @media(max-width:390px){
+      .container{width:calc(100% - 26px)}
+      .calc-section{padding:16px}
+      .calc-kpi strong{font-size:23px}
+    }
+    @media print{
+      .calc-section{box-shadow:none}
+      .calc-kpi:first-child{background:#f4f8f5!important;color:var(--g)!important;border-color:var(--line)!important}
+      .calc-kpi:first-child small,.calc-kpi:first-child strong{color:var(--g)!important}
+    }
   </style>
 </head>
 <body>
@@ -74,7 +129,7 @@
     <div class="calc-actions no-print"><button class="btn green" type="submit">Calculate Tax / কর হিসাব করুন</button><button class="btn" type="reset" style="background:#e9efeb;color:var(--g)">Reset</button></div>
   </form>
   <div id="errorBox" class="calc-error hidden" role="alert"></div>
-  <section id="result" class="calc-section calc-result hidden" aria-live="polite"><h2>Tax Calculation Summary / কর হিসাবের সারাংশ</h2><div class="calc-kpis"><div class="calc-kpi"><small>রেয়াত ও সমন্বয়ের পর প্রদেয় কর</small><strong id="payableKpi">৳0</strong></div><div class="calc-kpi"><small>রেয়াত-পূর্ব সাধারণ আয়কর</small><strong id="grossKpi">৳0</strong></div><div class="calc-kpi"><small>বকেয়া / অতিরিক্ত পরিশোধ</small><strong id="balanceKpi">৳0</strong></div></div><div id="breakdown"></div><div id="resultWarnings" class="calc-warning"></div><div class="calc-actions no-print"><button class="btn green" type="button" id="printResult">Print / Save PDF</button><a class="btn" style="background:#e9efeb;color:var(--g)" href="../pages/inquiry.html">MAZIQ TAX-এর সহায়তা নিন</a></div></section>
+  <section id="result" class="calc-section calc-result hidden" aria-live="polite"><h2>Tax Calculation Summary / কর হিসাবের সারাংশ</h2><div class="calc-kpis"><div class="calc-kpi"><small>রেয়াত ও সারচার্জ-পরবর্তী করদায় (TDS-পূর্ব)</small><strong id="payableKpi">৳0</strong></div><div class="calc-kpi"><small>স্ল্যাব অনুযায়ী রেয়াত-পূর্ব আয়কর</small><strong id="grossKpi">৳0</strong></div><div class="calc-kpi"><small>বকেয়া / অতিরিক্ত পরিশোধ</small><strong id="balanceKpi">৳0</strong></div></div><div id="breakdown"></div><div id="resultWarnings" class="calc-warning"></div><div class="calc-actions no-print"><button class="btn green" type="button" id="printResult">Print / Save PDF</button><a class="btn" style="background:#e9efeb;color:var(--g)" href="../pages/inquiry.html">MAZIQ TAX-এর সহায়তা নিন</a></div></section>
   <section class="calc-section"><h2>আইন ও সূত্র</h2><p class="calc-source">এই মডিউলের নিয়ম যাচাইয়ের প্রধান উৎস:</p><ul class="calc-source"><li><a href="https://www.taxeszone17.gov.bd/upload/4ddcbd905c702fd28f048348d2c2338e.pdf" target="_blank" rel="noopener">NBR আয়কর নির্দেশিকা ২০২৬–২০২৭</a></li><li><a href="https://www.taxeszone9dhaka.gov.bd/uploads/Finance_Act_2026_1786177371_0.pdf" target="_blank" rel="noopener">অর্থ আইন, ২০২৬ (গেজেট)</a></li><li><a href="https://nbr.gov.bd/regulations/acts/income-tax-acts/eng/eng" target="_blank" rel="noopener">NBR Income Tax Acts</a></li></ul></section>
   <p class="muted">Disclaimer: এই ক্যালকুলেটর একটি প্রাথমিক সহায়ক হিসাব। সব আয়খাতের বিশেষ বিধান, কর অব্যাহতি, উৎসভিত্তিক ন্যূনতম কর, পরিবেশ সারচার্জ, বিলম্বজনিত অতিরিক্ত কর, রিটার্ন-সংক্রান্ত শর্ত ও পরবর্তী সংশোধনী স্বয়ংক্রিয়ভাবে যাচাই করে না। রিটার্ন দাখিলের আগে প্রযোজ্য আইন ও দলিল যাচাই করুন।</p>
 </div></main>
