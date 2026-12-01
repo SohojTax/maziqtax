@@ -16,15 +16,15 @@
       "verified": true,
       "verification_status": "VERIFIED_FOR_STANDARD_RATE_ESTIMATE",
       "tax_free_thresholds": {
-        "general": 375000,
-        "female_or_age_65_plus": 425000,
-        "third_gender_or_disability": 500000,
-        "gazetted_war_wounded_or_july_warrior": 525000,
+        "general": 400000,
+        "female_or_age_65_plus": 450000,
+        "third_gender_or_disability": 525000,
+        "gazetted_war_wounded_or_july_warrior": 550000,
         "disabled_dependent_additional": 50000
       },
       "slabs": [
         {
-          "amount": 375000,
+          "amount": 400000,
           "rate": 0
         },
         {
@@ -51,12 +51,8 @@
       "minimum_tax": {
         "regular": 5000,
         "new_taxpayer": 1000,
-        "area": {
-          "dhaka_chattogram": 5000,
-          "other_city": 4000,
-          "outside_city": 3000
-        },
-        "applies_if_income_exceeds_threshold": true
+        "applies_if_income_exceeds_threshold": true,
+        "legal_basis": "Finance Act 2026, Schedule 2 Part 1, clause (c), effective for AY 2026-27 to AY 2030-31"
       },
       "rebate": {
         "qualifying_income_rate": 0.03,
@@ -85,7 +81,8 @@
           }
         ],
         "multiple_motor_vehicle_rate": 0.1,
-        "house_area_sqft_threshold": 8000
+        "house_area_sqft_threshold": 8000,
+        "legal_basis": "Finance Act 2026, Schedule 2 Part 2, clause (a), effective AY 2026-27 to AY 2030-31"
       },
       "sources": [
         {
@@ -101,9 +98,38 @@
           "url": "https://nbr.gov.bd/publications/income-tax/eng"
         }
       ],
-      "notes_bn": "২০২৬–২৭ ও ২০২৭–২৮ করবর্ষের NBR Budget Speech / Finance Act 2026 অনুসারে করমুক্ত সীমা ও এলাকাভিত্তিক ন্যূনতম কর সংশোধিত।",
+      "notes_bn": "Finance Act 2026 (Act No. 96 of 2026), Schedule 2, Part 1 and Part 2 অনুসারে সংশোধিত।",
       "notes_en": "Updated to the enacted 2026–27 and 2027–28 thresholds and location-based minimum tax.",
-      "employment_exemption_cap": 500000
+      "employment_exemption_cap": 500000,
+      "environment_surcharge": {
+        "included": false,
+        "vehicle_rates": [
+          {
+            "up_to_cc": 1500,
+            "amount": 25000
+          },
+          {
+            "up_to_cc": 2000,
+            "amount": 50000
+          },
+          {
+            "up_to_cc": 2500,
+            "amount": 75000
+          },
+          {
+            "up_to_cc": 3000,
+            "amount": 150000
+          },
+          {
+            "up_to_cc": 3500,
+            "amount": 200000
+          },
+          {
+            "up_to_cc": null,
+            "amount": 350000
+          }
+        ]
+      }
     },
     {
       "id": "bd-individual-ay-2027-28",
@@ -116,15 +142,15 @@
       "verified": true,
       "verification_status": "VERIFIED_STATUTORY_RATES",
       "tax_free_thresholds": {
-        "general": 375000,
-        "female_or_age_65_plus": 425000,
-        "third_gender_or_disability": 500000,
-        "gazetted_war_wounded_or_july_warrior": 525000,
+        "general": 400000,
+        "female_or_age_65_plus": 450000,
+        "third_gender_or_disability": 525000,
+        "gazetted_war_wounded_or_july_warrior": 550000,
         "disabled_dependent_additional": 50000
       },
       "slabs": [
         {
-          "amount": 375000,
+          "amount": 400000,
           "rate": 0
         },
         {
@@ -151,12 +177,8 @@
       "minimum_tax": {
         "regular": 5000,
         "new_taxpayer": 1000,
-        "area": {
-          "dhaka_chattogram": 5000,
-          "other_city": 4000,
-          "outside_city": 3000
-        },
-        "applies_if_income_exceeds_threshold": true
+        "applies_if_income_exceeds_threshold": true,
+        "legal_basis": "Finance Act 2026, Schedule 2 Part 1, clause (c), effective for AY 2026-27 to AY 2030-31"
       },
       "rebate": {
         "qualifying_income_rate": 0.03,
@@ -185,7 +207,8 @@
           }
         ],
         "multiple_motor_vehicle_rate": 0.1,
-        "house_area_sqft_threshold": 8000
+        "house_area_sqft_threshold": 8000,
+        "legal_basis": "Finance Act 2026, Schedule 2 Part 2, clause (a), effective AY 2026-27 to AY 2030-31"
       },
       "sources": [
         {
@@ -197,9 +220,38 @@
           "url": "https://www.taxeszone17.gov.bd/upload/4ddcbd905c702fd28f048348d2c2338e.pdf"
         }
       ],
-      "notes_bn": "২০২৬–২৭ ও ২০২৭–২৮ করবর্ষের NBR Budget Speech / Finance Act 2026 অনুসারে করমুক্ত সীমা ও এলাকাভিত্তিক ন্যূনতম কর সংশোধিত।",
+      "notes_bn": "Finance Act 2026 (Act No. 96 of 2026), Schedule 2, Part 1 and Part 2 অনুসারে সংশোধিত।",
       "notes_en": "Updated to the enacted 2026–27 and 2027–28 thresholds and location-based minimum tax.",
-      "employment_exemption_cap": 500000
+      "employment_exemption_cap": 500000,
+      "environment_surcharge": {
+        "included": false,
+        "vehicle_rates": [
+          {
+            "up_to_cc": 1500,
+            "amount": 25000
+          },
+          {
+            "up_to_cc": 2000,
+            "amount": 50000
+          },
+          {
+            "up_to_cc": 2500,
+            "amount": 75000
+          },
+          {
+            "up_to_cc": 3000,
+            "amount": 150000
+          },
+          {
+            "up_to_cc": 3500,
+            "amount": 200000
+          },
+          {
+            "up_to_cc": null,
+            "amount": 350000
+          }
+        ]
+      }
     }
   ],
   "salary_computation": {
