@@ -44,3 +44,14 @@ small,.muted{font-size:12px;line-height:1.65}
 .professional-profile .credential{margin:12px 0;background:var(--pale)}
 .profile-link{display:inline-block;margin:2px 0 0 40px;color:var(--g2);font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:680px){.professional-profile{padding:18px}.professional-profile h3{font-size:20px}.profile-link{margin-left:0;font-size:12px}}
+
+
+/* Ensure professional identity and verification link remain visible on mobile */
+.professional-profile h3{display:block!important;visibility:visible!important;opacity:1!important;color:var(--g)!important}
+.professional-profile .profile-degree{display:block!important;visibility:visible!important}
+.professional-profile .profile-link{display:block!important;width:fit-content;max-width:100%;visibility:visible!important;opacity:1!important;color:var(--g2)!important;white-space:normal;overflow-wrap:anywhere;line-height:1.7;padding:5px 0}
+@media(max-width:680px){
+ .professional-profile{display:block!important;visibility:visible!important;overflow:visible!important}
+ .professional-profile h3{font-size:22px!important}
+ .professional-profile .profile-link{font-size:14px!important;margin:5px 0 0!important}
+}
