@@ -18,7 +18,14 @@
 4. Save and deploy.
 5. The intended project name / URL is `maziqtax` / `https://maziqtax.pages.dev`, subject to Cloudflare name availability.
 
-## 3. Important checks
+## 3. Current site content and contact details
+- WhatsApp: +8801343499977
+- Mobile / WhatsApp: +8801618365774
+- Email: maziqtax@gmail.com
+- The site includes a bilingual seven-service catalogue, service inquiry form, FAQ, knowledge index, document checklist and browser-local client preparation draft.
+- The inquiry form and browser tools do not submit data to a server or provide secure document upload.
+
+## 4. Important checks
 - Open the deployed home page and test Bengali/English toggle, service pages, FAQ, document checklist, inquiry WhatsApp link, knowledge articles and tax estimator.
 - The site is static. The client preparation space saves only in the visitor's own browser; it is not a secure online account and does not upload documents.
 - The calculator is an indicative standard-rate estimate with documented exclusions. Do not use it as a complete return-preparation or legal computation for unsupported cases. Review `TAX_CALCULATOR_LEGAL_NOTES.md` before relying on tax calculations.
