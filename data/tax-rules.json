@@ -16,15 +16,15 @@
       "verified": true,
       "verification_status": "VERIFIED_FOR_STANDARD_RATE_ESTIMATE",
       "tax_free_thresholds": {
-        "general": 400000,
-        "female_or_age_65_plus": 450000,
-        "third_gender_or_disability": 525000,
-        "gazetted_war_wounded_or_july_warrior": 550000,
+        "general": 375000,
+        "female_or_age_65_plus": 425000,
+        "third_gender_or_disability": 500000,
+        "gazetted_war_wounded_or_july_warrior": 525000,
         "disabled_dependent_additional": 50000
       },
       "slabs": [
         {
-          "amount": 400000,
+          "amount": 375000,
           "rate": 0
         },
         {
@@ -51,6 +51,11 @@
       "minimum_tax": {
         "regular": 5000,
         "new_taxpayer": 1000,
+        "area": {
+          "dhaka_chattogram": 5000,
+          "other_city": 4000,
+          "outside_city": 3000
+        },
         "applies_if_income_exceeds_threshold": true
       },
       "rebate": {
@@ -96,8 +101,8 @@
           "url": "https://nbr.gov.bd/publications/income-tax/eng"
         }
       ],
-      "notes_bn": "NBR-এর আয়কর নির্দেশিকা ২০২৬–২০২৭ এবং অর্থ আইন, ২০২৬-এর ভিত্তিতে সাধারণ স্ল্যাব-রেটের প্রাথমিক হিসাব। বিশেষ করহার, উৎসভিত্তিক ন্যূনতম কর, টার্নওভার কর, অংশীদারি আয়ের গড়কর, পরিবেশ সারচার্জ ও বিলম্বজনিত অতিরিক্ত কর এই সংস্করণে অন্তর্ভুক্ত নয়।",
-      "notes_en": "Standard slab-rate estimate based on the NBR Income Tax Guide 2026–2027 and Finance Act 2026. Special rates, source-specific minimum tax, turnover tax, partnership averaging relief, environmental surcharge and late-filing additional tax are outside this version.",
+      "notes_bn": "২০২৬–২৭ ও ২০২৭–২৮ করবর্ষের NBR Budget Speech / Finance Act 2026 অনুসারে করমুক্ত সীমা ও এলাকাভিত্তিক ন্যূনতম কর সংশোধিত।",
+      "notes_en": "Updated to the enacted 2026–27 and 2027–28 thresholds and location-based minimum tax.",
       "employment_exemption_cap": 500000
     },
     {
@@ -111,15 +116,15 @@
       "verified": true,
       "verification_status": "VERIFIED_STATUTORY_RATES",
       "tax_free_thresholds": {
-        "general": 400000,
-        "female_or_age_65_plus": 450000,
-        "third_gender_or_disability": 525000,
-        "gazetted_war_wounded_or_july_warrior": 550000,
+        "general": 375000,
+        "female_or_age_65_plus": 425000,
+        "third_gender_or_disability": 500000,
+        "gazetted_war_wounded_or_july_warrior": 525000,
         "disabled_dependent_additional": 50000
       },
       "slabs": [
         {
-          "amount": 400000,
+          "amount": 375000,
           "rate": 0
         },
         {
@@ -146,6 +151,11 @@
       "minimum_tax": {
         "regular": 5000,
         "new_taxpayer": 1000,
+        "area": {
+          "dhaka_chattogram": 5000,
+          "other_city": 4000,
+          "outside_city": 3000
+        },
         "applies_if_income_exceeds_threshold": true
       },
       "rebate": {
@@ -187,8 +197,8 @@
           "url": "https://www.taxeszone17.gov.bd/upload/4ddcbd905c702fd28f048348d2c2338e.pdf"
         }
       ],
-      "notes_bn": "অর্থ আইন, ২০২৬-এ নির্ধারিত ২০২৭–২০২৮ করবর্ষের সাধারণ ব্যক্তিশ্রেণির স্ল্যাব ও সংশ্লিষ্ট সীমার ভিত্তিতে। করবর্ষ শেষে নতুন আইন/SRO হলে নিয়ম পুনরায় যাচাই করতে হবে।",
-      "notes_en": "Based on the individual slab schedule enacted for Tax Year 2027–2028 in Finance Act 2026. Re-check for any subsequent amendments or SROs before filing.",
+      "notes_bn": "২০২৬–২৭ ও ২০২৭–২৮ করবর্ষের NBR Budget Speech / Finance Act 2026 অনুসারে করমুক্ত সীমা ও এলাকাভিত্তিক ন্যূনতম কর সংশোধিত।",
+      "notes_en": "Updated to the enacted 2026–27 and 2027–28 thresholds and location-based minimum tax.",
       "employment_exemption_cap": 500000
     }
   ],
