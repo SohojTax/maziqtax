@@ -51,8 +51,7 @@
       "minimum_tax": {
         "regular": 5000,
         "new_taxpayer": 1000,
-        "applies_if_income_exceeds_threshold": true,
-        "legal_basis": "Finance Act 2026, Schedule 2 Part 1, clause (c), effective for AY 2026-27 to AY 2030-31"
+        "applies_if_income_exceeds_threshold": true
       },
       "rebate": {
         "qualifying_income_rate": 0.03,
@@ -82,7 +81,10 @@
         ],
         "multiple_motor_vehicle_rate": 0.1,
         "house_area_sqft_threshold": 8000,
-        "legal_basis": "Finance Act 2026, Schedule 2 Part 2, clause (a), effective AY 2026-27 to AY 2030-31"
+        "legal_basis": "Finance Act 2026, Schedule 2 Part 2, clause (a), effective AY 2026-27 to AY 2030-31",
+        "calculation_basis": "gross_slab_tax_before_investment_rebate_and_minimum_tax",
+        "vehicle_condition_label": "more than one motor vehicle as defined in Finance Act 2026 Schedule 2 Part 2; statutory exclusions apply",
+        "net_wealth_definition": "net wealth disclosed under section 167"
       },
       "sources": [
         {
@@ -177,8 +179,7 @@
       "minimum_tax": {
         "regular": 5000,
         "new_taxpayer": 1000,
-        "applies_if_income_exceeds_threshold": true,
-        "legal_basis": "Finance Act 2026, Schedule 2 Part 1, clause (c), effective for AY 2026-27 to AY 2030-31"
+        "applies_if_income_exceeds_threshold": true
       },
       "rebate": {
         "qualifying_income_rate": 0.03,
@@ -208,7 +209,10 @@
         ],
         "multiple_motor_vehicle_rate": 0.1,
         "house_area_sqft_threshold": 8000,
-        "legal_basis": "Finance Act 2026, Schedule 2 Part 2, clause (a), effective AY 2026-27 to AY 2030-31"
+        "legal_basis": "Finance Act 2026, Schedule 2 Part 2, clause (a), effective AY 2026-27 to AY 2030-31",
+        "calculation_basis": "gross_slab_tax_before_investment_rebate_and_minimum_tax",
+        "vehicle_condition_label": "more than one motor vehicle as defined in Finance Act 2026 Schedule 2 Part 2; statutory exclusions apply",
+        "net_wealth_definition": "net wealth disclosed under section 167"
       },
       "sources": [
         {
