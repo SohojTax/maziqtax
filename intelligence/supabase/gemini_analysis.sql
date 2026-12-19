@@ -17,3 +17,14 @@ create policy "Reviewers can read analyses"
   using (public.mtie_is_reviewer());
 
 grant select on public.mtie_analyses to authenticated;
+
+-- Public readers may see AI summaries only when the parent document is approved.
+drop policy if exists "Public sees analyses of approved documents" on public.mtie_analyses;
+create policy "Public sees analyses of approved documents"
+  on public.mtie_analyses for select to anon, authenticated
+  using (
+    exists (
+      select 1 from public.mtie_documents d
+      where d.id = document_id and d.workflow_status = 'approved'
+    )
+  );
