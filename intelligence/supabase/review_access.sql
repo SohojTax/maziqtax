@@ -73,7 +73,10 @@ create policy "Reviewers can add review history"
   on public.mtie_review_events for insert to authenticated
   with check (public.mtie_is_reviewer() and reviewer_id = auth.uid());
 
-grant select, update on public.mtie_documents to authenticated;
+revoke update on public.mtie_documents from authenticated;
+grant select on public.mtie_documents to authenticated;
+grant update (workflow_status, record_scope, review_note, reviewed_by, reviewed_at)
+  on public.mtie_documents to authenticated;
 grant select on public.mtie_reviewers to authenticated;
 grant select, insert on public.mtie_review_events to authenticated;
 
