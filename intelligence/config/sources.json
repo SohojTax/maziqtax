@@ -1,0 +1,41 @@
+{
+  "notice": "Template only. Keep inactive until each official URL and page structure has been manually verified.",
+  "sources": [
+    {
+      "name": "National Board of Revenue - Income Tax",
+      "category": "income_tax",
+      "source_url": "https://nbr.gov.bd/",
+      "source_type": "html",
+      "active": false,
+      "check_interval_minutes": 15,
+      "notes": "Replace with the exact official Income Tax SRO/Acts/Orders listing URL after validation."
+    },
+    {
+      "name": "Bangladesh Government Press - Gazette",
+      "category": "other",
+      "source_url": "https://www.dpp.gov.bd/",
+      "source_type": "html",
+      "active": false,
+      "check_interval_minutes": 15,
+      "notes": "Replace with the exact official Gazette index/search URL after validation."
+    },
+    {
+      "name": "Ministry of Finance",
+      "category": "budget",
+      "source_url": "https://mof.gov.bd/",
+      "source_type": "html",
+      "active": false,
+      "check_interval_minutes": 60,
+      "notes": "Replace with the official relevant laws/budget publication listing URL after validation."
+    },
+    {
+      "name": "Bangladesh Laws",
+      "category": "other",
+      "source_url": "https://bdlaws.minlaw.gov.bd/",
+      "source_type": "html",
+      "active": false,
+      "check_interval_minutes": 60,
+      "notes": "Primary legal reference; confirm accessible listing/search endpoint before activation."
+    }
+  ]
+}

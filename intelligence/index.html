@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10452f">
+<title>MAZIQ TAX Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--green:#10452f;--green2:#176b45;--gold:#c9a44c;--bg:#f4f8f5;--line:#e2e8e4;--ink:#18251e;--muted:#64736a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Noto Sans Bengali",sans-serif}
+header{background:var(--green);color:#fff;padding:22px max(20px,calc((100% - 1120px)/2));display:flex;justify-content:space-between;align-items:center;gap:16px}
+.brand{font-weight:700;letter-spacing:.4px}.brand span{color:#e3c56f}header small{display:block;color:#c8d8cf;font-size:12px;margin-top:5px}
+main{max-width:1120px;margin:32px auto;padding:0 18px}.hero{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:24px}.hero h1{font-size:clamp(24px,4vw,36px);margin:0 0 8px;color:var(--green)}.hero p{margin:0;color:var(--muted)}
+.pill{background:#e5f2e9;color:var(--green2);padding:7px 11px;border-radius:99px;font-size:12px;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:22px 0}.stat,.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:18px}.stat strong{display:block;font-size:28px;color:var(--green)}.stat span{font-size:13px;color:var(--muted)}
+.panel h2{font-size:18px;margin:0 0 14px}.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.filters input,.filters select{padding:10px;border:1px solid var(--line);border-radius:8px;background:white}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:13px 10px;border-bottom:1px solid var(--line);font-size:14px}th{color:var(--muted);font-size:12px}td a{color:var(--green2);font-weight:600;text-decoration:none}.status{font-size:11px;background:#fff3d9;color:#805d10;padding:5px 8px;border-radius:99px}.empty{text-align:center;color:var(--muted);padding:32px}
+footer{max-width:1120px;margin:28px auto;padding:0 18px 32px;color:var(--muted);font-size:12px}
+@media(max-width:650px){header{align-items:flex-start;flex-direction:column}.hero{align-items:flex-start;flex-direction:column}.stats{grid-template-columns:1fr}table{min-width:650px}.table-wrap{overflow:auto}}
+</style>
+</head>
+<body>
+<header><div class="brand">MAZIQ <span>TAX</span> INTELLIGENCE<small>Bangladesh Tax Law Monitoring & Research</small></div><div>Tax · VAT · Customs · Legal Updates</div></header>
+<main>
+<section class="hero"><div><h1>Tax Intelligence Dashboard</h1><p>বাংলাদেশের কর আইন, SRO, বিধিমালা ও সরকারি প্রজ্ঞাপনের আপডেট।</p></div><span class="pill">MVP · Setup pending</span></section>
+<section class="stats">
+<div class="stat"><strong id="total">—</strong><span>Approved publications</span></div>
+<div class="stat"><strong id="income">—</strong><span>Income Tax updates</span></div>
+<div class="stat"><strong id="recent">—</strong><span>Recent updates · 30 days</span></div>
+</section>
+<section class="panel"><h2>Latest verified legal updates</h2>
+<div class="filters"><input id="search" placeholder="Search SRO / subject / reference"><select id="category"><option value="">All categories</option><option>income_tax</option><option>vat</option><option>customs</option><option>budget</option><option>judgment</option><option>treaty</option><option>other</option></select></div>
+<div class="table-wrap"><table><thead><tr><th>Publication</th><th>Type</th><th>Published</th><th>Review</th><th>Official source</th></tr></thead><tbody id="rows"><tr><td colspan="5" class="empty">Database setup is required. No live data is being displayed.</td></tr></tbody></table></div>
+</section>
+</main>
+<footer>MAZIQ TAX Intelligence · Detected records are not legally reviewed. Always consult the original Gazette and applicable law. This dashboard is not legal advice.</footer>
+<script>
+/* Public dashboard database connection will be configured after Supabase project creation.
+   Never place a service-role key in this file. */
+const CONFIG={supabaseUrl:"https://oyrklpjpnbfnygdhwqnj.supabase.co",supabaseAnonKey:"sb_publishable_cTD6-82PgMEKiats2yeWzA_2Lo0qhdO"};
+const $=id=>document.getElementById(id);
+async function load(){
+ if(!CONFIG.supabaseUrl||!CONFIG.supabaseAnonKey)return;
+ const base=CONFIG.supabaseUrl.replace(/\/$/,"")+"/rest/v1/";
+ const headers={apikey:CONFIG.supabaseAnonKey,Authorization:"Bearer "+CONFIG.supabaseAnonKey};
+ const q=await fetch(base+"mtie_documents?select=id,title,category,document_type,publication_date,source_url,mtie_analyses(review_status)&workflow_status=eq.approved&order=publication_date.desc.nullslast",{headers});
+ if(!q.ok)throw new Error("Dashboard data request failed");
+ const data=await q.json();$("total").textContent=data.length;
+ $("income").textContent=data.filter(x=>x.category==="income_tax").length;
+ $("recent").textContent=data.filter(x=>x.publication_date&&Date.now()-new Date(x.publication_date)<2592e6).length;
+ const render=()=>{const term=$("search").value.toLowerCase(),cat=$("category").value;
+ const items=data.filter(x=>(!term||(x.title+" "+x.document_type).toLowerCase().includes(term))&&(!cat||x.category===cat));
+ $("rows").innerHTML=items.map(x=>'<tr><td>'+escapeHtml(x.title)+'</td><td>'+escapeHtml(x.document_type)+'</td><td>'+(x.publication_date||"—")+'</td><td><span class="status">Approved</span></td><td><a href="'+escapeAttr(x.source_url)+'" target="_blank" rel="noopener">Original ↗</a></td></tr>').join("")||'<tr><td colspan="5" class="empty">No matching approved records.</td></tr>';};
+ $("search").addEventListener("input",render);$("category").addEventListener("change",render);render();
+}
+function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function escapeAttr(s){return escapeHtml(s);}
+load().catch(e=>console.error(e));
+</script>
+</body></html>
