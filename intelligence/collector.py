@@ -555,7 +555,7 @@ def backfill_ai_summaries(limit=5):
                     row["source_url"], row["extracted_text"]
                 ):
                     created += 1
-            except GeminiQuotaExhausted as exc:
+            except AIQuotaExhausted as exc:
                 print(f"[AI QUOTA STOP] {exc}", file=sys.stderr)
                 quota_exhausted = True
                 break
