@@ -76,7 +76,7 @@ def extract_document(url):
         with fitz.open(stream=raw, filetype="pdf") as pdf:
             extracted = "\n".join(page.get_text("text") for page in pdf)
         # PostgreSQL text cannot contain NUL characters; remove them before storage.
-        extracted = extracted.replace("\\x00", "")
+        extracted = extracted.replace("\x00", "")
         language = "bn" if re.search(r"[\u0980-\u09ff]", extracted) else "en"
         return extracted[:500000], digest, language, "pdf"
 
