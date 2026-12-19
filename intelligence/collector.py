@@ -286,19 +286,21 @@ def classify_scope(title, url, document_type):
     return "new_legal_update"
 
 
-class GeminiQuotaExhausted(RuntimeError):
-    """Raised when Gemini's project/model quota is exhausted."""
+class AIQuotaExhausted(RuntimeError):
+    """Raised when the selected AI provider's quota is exhausted."""
 
 
-def gemini_legal_analysis(title, document_type, source_url, extracted_text):
+def groq_legal_analysis(title, document_type, source_url, extracted_text):
     """Create a cautious Bengali-first draft analysis; never approves a document."""
-    api_key = os.getenv("GEMINI_API_KEY")
+    api_key = os.getenv("GROQ_API_KEY")
     if not api_key:
-        print("[AI] GEMINI_API_KEY not configured; skipping AI analysis.")
+        print("[AI] GROQ_API_KEY not configured; skipping AI analysis.")
         return None
 
-    model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
-    endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+    endpoint = "https://api.groq.com/openai/v1/chat/completions"
+    document_excerpt = (extracted_text or "")[:10000]
+    was_truncated = len(extracted_text or "") > len(document_excerpt)
     prompt = """You are a careful Bangladesh tax-law research assistant. Analyze ONLY the supplied official document text.
 Return ONLY valid JSON with these keys:
 summary_bn (string), summary_en (string), key_changes (array of short strings),
@@ -306,34 +308,44 @@ legal_references (array of objects with reference and explanation strings),
 affected_tax_years (array of strings), affected_taxpayer_groups (array of strings),
 effective_date_notes (string), suggested_scope (one of new_legal_update, historical_reference, administrative_notice, unclassified),
 scope_reason (string), confidence (number 0 to 100), verification_warnings (array of strings).
-Rules: Do not invent dates, section numbers, SRO numbers, legal effects or repeal status. Distinguish publication date from effective date. If text is garbled, incomplete or unreadable, say so in summary_bn and verification_warnings and use unclassified with low confidence. Treat old/repealed-law material as historical_reference only when the supplied text supports that conclusion. Never present this draft as legal advice or as verified law. Write concise, useful Bengali summary. Keep legal references tied to exact text.
+Rules: Do not invent dates, section numbers, SRO numbers, legal effects or repeal status. Distinguish publication date from effective date. If text is garbled, incomplete or unreadable, say so in summary_bn and verification_warnings and use unclassified with low confidence. Treat old/repealed-law material as historical_reference only when the supplied text supports that conclusion. Never present this draft as legal advice or as verified law. Write concise, useful Bengali summary. Keep legal references tied to exact text. The source text may be an excerpt; if so, explicitly warn that full-document verification is required.
 DOCUMENT TITLE: """ + title + """
 DOCUMENT TYPE: """ + document_type + """
 OFFICIAL SOURCE: """ + source_url + """
+TEXT_TRUNCATED: """ + str(was_truncated) + """
 DOCUMENT TEXT:
-""" + (extracted_text or "")[:30000]
+""" + document_excerpt
 
     request_body = {
-        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-        "generationConfig": {
-            "responseMimeType": "application/json",
-            "thinkingConfig": {"thinkingLevel": "LOW"},
-            "maxOutputTokens": 4096,
-        },
+        "model": model,
+        "messages": [
+            {
+                "role": "system",
+                "content": "You are a cautious legal research assistant. Output valid JSON only. Never invent legal facts.",
+            },
+            {"role": "user", "content": prompt},
+        ],
+        "response_format": {"type": "json_object"},
+        "max_completion_tokens": 2048,
     }
 
-    # Gemini can return transient 429/5xx responses during service overload.
-    # Generation is read-only here, so a bounded retry is safe.
+    # Groq uses an OpenAI-compatible endpoint. Quota exhaustion is not retryable.
     response = None
     retryable_statuses = {408, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524}
     for attempt in range(3):
         try:
             candidate = SESSION.post(
                 endpoint,
-                headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+                headers={
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json",
+                },
                 json=request_body,
                 timeout=(15, 120),
             )
+            if candidate.status_code == 429:
+                response = candidate
+                break
             if candidate.status_code not in retryable_statuses or attempt == 2:
                 response = candidate
                 break
@@ -344,7 +356,7 @@ DOCUMENT TEXT:
             except ValueError:
                 delay = 2 ** (attempt + 1)
             print(
-                f"[AI RETRY] Gemini HTTP {candidate.status_code}; "
+                f"[AI RETRY] Groq HTTP {candidate.status_code}; "
                 f"attempt {attempt + 1}/3; waiting {delay}s."
             )
             time.sleep(delay)
@@ -353,58 +365,51 @@ DOCUMENT TEXT:
                 raise
             delay = 2 ** (attempt + 1)
             print(
-                f"[AI RETRY] Gemini network error ({type(exc).__name__}); "
+                f"[AI RETRY] Groq network error ({type(exc).__name__}); "
                 f"attempt {attempt + 1}/3; waiting {delay}s."
             )
             time.sleep(delay)
 
     if response is None:
-        raise RuntimeError("Gemini request ended without a response after retries.")
-    if response.status_code == 429 and (
-        "RESOURCE_EXHAUSTED" in response.text
-        or "generate_content_free_tier_requests" in response.text
-    ):
-        # A daily quota reset cannot be fixed by retrying this same request.
-        raise GeminiQuotaExhausted(
-            "Gemini daily request quota is exhausted; stopping this backfill "
-            "without spending further requests."
+        raise RuntimeError("Groq request ended without a response after retries.")
+    if response.status_code == 429:
+        detail = response.text[:1500]
+        raise AIQuotaExhausted(
+            f"Groq returned HTTP 429 (rate/quota limit). Stop this run and check "
+            f"Groq Limits: {detail}"
         )
     if not response.content or not response.text.strip():
         raise RuntimeError(
-            f"Gemini returned an empty response (HTTP {response.status_code}); "
+            f"Groq returned an empty response (HTTP {response.status_code}); "
             f"content-type={response.headers.get('Content-Type', 'unknown')}"
         )
     try:
         response.raise_for_status()
     except requests.HTTPError as exc:
         detail = response.text[:1500].replace("\n", " ")
-        raise RuntimeError(
-            f"Gemini HTTP {response.status_code}: {detail}"
-        ) from exc
+        raise RuntimeError(f"Groq HTTP {response.status_code}: {detail}") from exc
 
     try:
         payload = response.json()
     except ValueError as exc:
         detail = response.text[:500].replace("\n", " ")
         raise RuntimeError(
-            f"Gemini returned non-JSON response (HTTP {response.status_code}): {detail}"
+            f"Groq returned non-JSON response (HTTP {response.status_code}): {detail}"
         ) from exc
 
-    candidates = payload.get("candidates") or []
-    if not candidates:
-        feedback = payload.get("promptFeedback") or {}
-        raise RuntimeError(f"Gemini returned no candidates: {feedback}")
-    parts = (candidates[0].get("content") or {}).get("parts") or []
-    text_out = "".join(part.get("text", "") for part in parts if part.get("text"))
+    choices = payload.get("choices") or []
+    if not choices:
+        raise RuntimeError(f"Groq returned no choices: {payload.get('error', payload)}")
+    text_out = (choices[0].get("message") or {}).get("content") or ""
     if not text_out.strip():
-        finish = candidates[0].get("finishReason", "unknown")
-        raise RuntimeError(f"Gemini returned empty candidate text (finishReason={finish})")
+        finish = choices[0].get("finish_reason", "unknown")
+        raise RuntimeError(f"Groq returned empty candidate text (finish_reason={finish})")
 
     import json
     try:
         result = json.loads(text_out)
     except ValueError as exc:
-        raise RuntimeError(f"Gemini output was not valid JSON: {text_out[:500]}") from exc
+        raise RuntimeError(f"Groq output was not valid JSON: {text_out[:500]}") from exc
 
     allowed = {"new_legal_update", "historical_reference", "administrative_notice", "unclassified"}
     if result.get("suggested_scope") not in allowed:
@@ -415,12 +420,12 @@ DOCUMENT TEXT:
 
 def save_ai_analysis(document_id, title, document_type, source_url, extracted_text):
     try:
-        result = gemini_legal_analysis(title, document_type, source_url, extracted_text)
+        result = groq_legal_analysis(title, document_type, source_url, extracted_text)
         if not result:
             return False
         analysis = {
             "document_id": document_id,
-            "model_name": os.getenv("GEMINI_MODEL", "gemini-3.8-flash"),
+            "model_name": os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
             "summary_bn": result.get("summary_bn", ""),
             "summary_en": result.get("summary_en", ""),
             "key_changes": result.get("key_changes") or [],
@@ -442,7 +447,7 @@ def save_ai_analysis(document_id, title, document_type, source_url, extracted_te
         )
         print(f"[AI] Draft legal summary created (confidence {result.get('confidence', 0)}%).")
         return True
-    except GeminiQuotaExhausted:
+    except AIQuotaExhausted:
         raise
     except Exception as exc:
         print(f"[AI ERROR] Summary generation failed for {title}: {exc}", file=sys.stderr)
@@ -557,7 +562,7 @@ def backfill_ai_summaries(limit=5):
         if quota_exhausted or len(rows) < page_size:
             break
 
-    status = "stopped: Gemini quota exhausted" if quota_exhausted else "completed"
+    status = "stopped: Groq quota/rate limit reached" if quota_exhausted else "completed"
     print(
         f"AI backfill {status}. Drafts created: {created}; "
         f"skipped: {skipped}; scanned: {scanned}"
@@ -670,6 +675,6 @@ def main():
 
 if __name__ == "__main__":
     if "--backfill-ai" in sys.argv:
-        backfill_ai_summaries(limit=int(os.getenv("GEMINI_BACKFILL_BATCH_SIZE", "5")) )
+        backfill_ai_summaries(limit=int(os.getenv("AI_BACKFILL_BATCH_SIZE", "5")) )
     else:
         main()
