@@ -422,8 +422,8 @@ def update_source_status(source_id, status, error=None):
         print(f"[STATUS ERROR] Could not update source status: {exc}", file=sys.stderr)
 
 
-def backfill_ai_summaries(limit=5):
-    """Generate reviewer-only AI drafts for existing pending documents."""
+def backfill_ai_summaries(limit=5, offset=0):
+    """Generate reviewer-only AI drafts for a page of existing pending documents."""
     rows = sb(
         "GET", "mtie_documents",
         params={
@@ -431,6 +431,7 @@ def backfill_ai_summaries(limit=5):
             "workflow_status": "in.(extracted,analysis_draft,needs_review)",
             "order": "created_at.asc",
             "limit": str(limit),
+            "offset": str(offset),
         },
     ) or []
     created = 0
@@ -561,6 +562,6 @@ def main():
 
 if __name__ == "__main__":
     if "--backfill-ai" in sys.argv:
-        backfill_ai_summaries(limit=int(os.getenv("GEMINI_BACKFILL_BATCH_SIZE", "5")))
+        backfill_ai_summaries(limit=int(os.getenv("GEMINI_BACKFILL_BATCH_SIZE", "5")), offset=int(os.getenv("GEMINI_BACKFILL_OFFSET", "0")) )
     else:
         main()
