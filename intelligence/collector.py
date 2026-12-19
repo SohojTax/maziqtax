@@ -42,8 +42,7 @@ def sb(method, path, payload=None, params=None):
 
 
 def source_rows():
-    with open(SOURCES_FILE, encoding="utf-8") as f:
-        return json.load(f)["sources"]
+    return sb("GET", "mtie_sources", params={"select": "*", "active": "eq.true", "order": "name.asc"}) or []
 
 
 def extract_pdf(url):
