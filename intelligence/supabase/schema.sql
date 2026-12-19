@@ -21,6 +21,7 @@ create table if not exists public.mtie_documents (
   id uuid primary key default gen_random_uuid(),
   source_id uuid not null references public.mtie_sources(id),
   title text not null,
+  category text not null default 'other' check (category in ('income_tax','vat','customs','budget','judgment','treaty','other')),
   document_type text not null default 'unknown',
   reference_no text,
   publication_date date,
