@@ -25,7 +25,7 @@ MATCH = re.compile(
     re.I,
 )
 DOCNO = re.compile(
-    r"((?:S\.?R\.?O\.?|এস\.?\s*আর\.?\s*ও\.?)\s*(?:নং[-:]?\s*)?[\w/-]+)",
+    r"((?:S\.?R\.?O\.?|এস\.?\s*আর\.?\s*ও\.?)\s*(?:(?:No\.?|নং)\s*[-:]?\s*)?[\w/-]+)",
     re.I,
 )
 SESSION = requests.Session()
@@ -75,6 +75,8 @@ def extract_document(url):
             raise ValueError("URL was identified as PDF but response is not a PDF file")
         with fitz.open(stream=raw, filetype="pdf") as pdf:
             extracted = "\n".join(page.get_text("text") for page in pdf)
+        # PostgreSQL text cannot contain NUL characters; remove them before storage.
+        extracted = extracted.replace("\\x00", "")
         language = "bn" if re.search(r"[\u0980-\u09ff]", extracted) else "en"
         return extracted[:500000], digest, language, "pdf"
 
@@ -173,18 +175,28 @@ def candidate_links(source):
         parsed_path = urlparse(href).path.lower()
         is_pdf = parsed_path.endswith(".pdf") or ".pdf/" in parsed_path
 
-        # NBR listing pages contain global navigation links for VAT and Customs.
-        # Keep the Income Tax Publications feed focused on actual downloadable
-        # publications, and the SRO feed focused on SRO/PDF records.
+        # NBR pages contain global navigation and cross-tax links. Restrict
+        # each feed to its own upload directory and subject-specific documents.
+        path_lower = parsed_path
         if is_income_tax_publications:
-            if not is_pdf:
+            if not is_pdf or "/uploads/publications/" not in path_lower:
                 continue
-            if re.search(r"\b(vat|customs|মূসক)\b", combined, re.I):
+            if re.search(r"(bin_holder|sample|স্যাম্পল|পরিক্ষা|পরীক্ষা)", combined, re.I):
+                continue
+            if not re.search(
+                r"(income.?tax|direct.?tax|tax.?expenditure|দানকর|উৎসে কর|অধিক্ষেত্র|কর অঞ্চল|audit.?selection|অডিটভুক্ত|আয়কর|আয়কর)",
+                combined, re.I
+            ):
                 continue
         elif is_income_tax_sros:
-            if not is_pdf and not re.search(r"s\.?r\.?o\.?|এস\.?\s*আর", combined, re.I):
+            if not is_pdf or "/uploads/sros/" not in path_lower:
                 continue
-            if re.search(r"\b(vat|customs|মূসক)\b", combined, re.I):
+            if re.search(r"(vat|customs|excise|মূসক|শুল্ক|আবগারি)", combined, re.I):
+                continue
+            if not re.search(
+                r"(income.?tax|aykor|ain.?aykor|আয়কর|আয়কর|কর)",
+                combined, re.I
+            ):
                 continue
         elif "bg press" in source_name and not is_pdf:
             continue
