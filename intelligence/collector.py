@@ -257,6 +257,35 @@ def classify(title, url):
     return "Other tax publication"
 
 
+def classify_scope(title, url, document_type):
+    value = f"{title} {url}".lower()
+
+    # Reference material: handbooks, guides, explanatory reports and drafts.
+    reference_terms = (
+        r"(nirdeshika|নির্দেশিকা|সহায়িকা|সহায়িকা|tax.?expenditure|"
+        r"direct.?tax.?expenditure|income.?tax.?at.?a.?glance|"
+        r"guideline.*return|return.*guideline|information.?about.?tds|"
+        r"budget.?implementation.?plan|draft.?direct.?tax.?code)"
+    )
+    if document_type not in ("SRO", "Finance Act", "Ordinance", "Rules", "Circular", "Order", "Judgment"):
+        if re.search(reference_terms, value, re.I):
+            return "historical_reference"
+        year_tokens = re.findall(r"(?:19|20)\\d{2}", value)
+        if year_tokens and max(map(int, year_tokens)) <= 2023:
+            return "historical_reference"
+
+    # Administrative material is retained separately, not presented as tax-law change.
+    if re.search(
+        r"(অধিক্ষেত্র|কর অঞ্চল|jurisdiction|audit.?selection|অডিটভুক্ত|"
+        r"appointment|promotion|transfer|posting|recruitment|নিয়োগ|নিয়োগ|বদলি|পদোন্নতি)",
+        value,
+        re.I,
+    ):
+        return "administrative_notice"
+
+    return "new_legal_update"
+
+
 def send_notifications(title, document_type, url):
     message = (
         "MAZIQ TAX — New official publication detected\n"
@@ -386,6 +415,7 @@ def main():
                         "title": title,
                         "category": source.get("category", "other"),
                         "document_type": classify(title, url),
+                        "record_scope": classify_scope(title, url, classify(title, url)),
                         "reference_no": reference.group(1) if reference else None,
                         "source_url": url,
                         "content_hash": digest,
