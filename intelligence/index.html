@@ -28,12 +28,14 @@ footer{max-width:1120px;margin:28px auto;padding:0 18px 32px;color:var(--muted);
 <div class="stat"><strong id="total">—</strong><span>Approved publications</span></div>
 <div class="stat"><strong id="income">—</strong><span>Income Tax updates</span></div>
 <div class="stat"><strong id="recent">—</strong><span>Recent updates · 30 days</span></div>
+<div class="stat"><strong id="unclassified">—</strong><span>Approved · Unclassified</span></div>
 </section>
 <section class="panel"><h2>New Legal Updates · সর্বশেষ যাচাইকৃত আইনগত আপডেট</h2>
 <div class="filters"><input id="search" placeholder="Search SRO / subject / reference"><select id="category"><option value="">All categories</option><option>income_tax</option><option>vat</option><option>customs</option><option>budget</option><option>judgment</option><option>treaty</option><option>other</option></select></div>
 <div class="table-wrap"><table><thead><tr><th>Publication</th><th>Type</th><th>Published</th><th>Review</th><th>Official source</th></tr></thead><tbody id="rows"><tr><td colspan="5" class="empty">Database setup is required. No live data is being displayed.</td></tr></tbody></table></div>
 </section>
 <section class="panel" style="margin-top:18px"><h2>Historical Reference Library · ঐতিহাসিক নির্দেশিকা ও গবেষণা</h2><p style="color:var(--muted);font-size:13px;margin-top:-6px">পুরোনো নির্দেশিকা, কর-ব্যয় প্রতিবেদন, TDS তথ্য ও ঐতিহাসিক প্রকাশনা। এগুলো নতুন আইনগত পরিবর্তন হিসেবে গণ্য নয়।</p><div class="table-wrap"><table><thead><tr><th>Publication</th><th>Type</th><th>Published</th><th>Review</th><th>Official source</th></tr></thead><tbody id="historyRows"><tr><td colspan="5" class="empty">No approved historical references.</td></tr></tbody></table></div></section>
+<section class="panel" style="margin-top:18px"><h2>Unclassified Records · শ্রেণিবিন্যাস অপেক্ষমাণ</h2><p style="color:var(--muted);font-size:13px;margin-top:-6px">আইনগত গুরুত্ব যাচাই না হওয়া পর্যন্ত এগুলো New Legal Updates হিসেবে দেখানো হবে না।</p><div class="table-wrap"><table><thead><tr><th>Publication</th><th>Type</th><th>Published</th><th>Review</th><th>Official source</th></tr></thead><tbody id="unclassifiedRows"><tr><td colspan="5" class="empty">No approved unclassified records.</td></tr></tbody></table></div></section>
 </main>
 <footer>MAZIQ TAX Intelligence · Detected records are not legally reviewed. Always consult the original Gazette and applicable law. This dashboard is not legal advice.</footer>
 <script>
@@ -45,28 +47,24 @@ async function load(){
  if(!CONFIG.supabaseUrl||!CONFIG.supabaseAnonKey)return;
  const base=CONFIG.supabaseUrl.replace(/\/$/,"")+"/rest/v1/";
  const headers={apikey:CONFIG.supabaseAnonKey};
- const q=await fetch(base+"mtie_documents?select=id,title,category,document_type,publication_date,source_url,mtie_analyses(review_status)&workflow_status=eq.approved&order=publication_date.desc.nullslast",{headers});
+ const q=await fetch(base+"mtie_documents?select=id,title,category,document_type,publication_date,source_url,record_scope,mtie_analyses(review_status)&workflow_status=eq.approved&order=publication_date.desc.nullslast",{headers});
  if(!q.ok)throw new Error("Dashboard data request failed ("+q.status+")");
  const data=await q.json();$("total").textContent=data.length;
  $("income").textContent=data.filter(x=>x.category==="income_tax").length;
- $("recent").textContent=data.filter(x=>x.publication_date&&Date.now()-new Date(x.publication_date)<2592e6).length;
- // Keep clearly historical handbooks, year-specific guidance and research reports
- // separate from current legal instruments. Only approved rows are queried.
- const historicalPattern=/(nirdeshika|tax.?expenditure|direct.?tax.?expenditure|income.?tax.?at.?a.?glance|guideline.*return|return.*guideline|information.?about.?tds|budget.?implementation.?plan|draft.?direct.?tax.?code|কর.?নির্দেশিকা|কর.?ব্যয়|কর.?ব্যয়|নির্দেশিকা|সহায়িকা|সহায়িকা)/i;
- const isHistorical=x=>{
-   const title=String(x.title||"");
-   const yearMatch=title.match(/(?:19|20)\\d{2}/g)||[];
-   const oldYear=yearMatch.some(y=>Number(y)<=2023);
-   const oldDate=x.publication_date&&new Date(x.publication_date)<new Date(Date.now()-3*365.25*864e5);
+ $("re // Use the database classification; do not infer legal status from title or age.
+ $("unclassified").textContent=data.filter(x=>x.record_scope==="unclassified"||!x.record_scope).length;
+ion_date)<new Date(Date.now()-3*365.25*864e5);
    return historicalPattern.test(title)||oldYear||oldDate;
  };
  const rowHtml=x=>'<tr><td>'+escapeHtml(x.title)+'</td><td>'+escapeHtml(x.document_type)+'</td><td>'+(x.publication_date||"—")+'</td><td><span class="status">Approved</span></td><td><a href="'+escapeAttr(x.source_url)+'" target="_blank" rel="noopener">Original ↗</a></td></tr>';
  const render=()=>{const term=$("search").value.toLowerCase(),cat=$("category").value;
  const matches=x=>(!term||(x.title+" "+x.document_type).toLowerCase().includes(term))&&(!cat||x.category===cat);
- const current=data.filter(x=>!isHistorical(x)&&matches(x));
- const history=data.filter(x=>isHistorical(x)&&matches(x));
+ const current=data.filter(x=>x.record_scope==="new_legal_update"&&matches(x));
+ const history=data.filter(x=>x.record_scope==="historical_reference"&&matches(x));
+ const unclassified=data.filter(x=>(x.record_scope==="unclassified"||!x.record_scope)&&matches(x));
  $("rows").innerHTML=current.map(rowHtml).join("")||'<tr><td colspan="5" class="empty">No matching approved legal updates.</td></tr>';
- $("historyRows").innerHTML=history.map(rowHtml).join("")||'<tr><td colspan="5" class="empty">No matching approved historical references.</td></tr>';};
+ $("historyRows").innerHTML=history.map(rowHtml).join("")||'<tr><td colspan="5" class="empty">No matching approved historical references.</td></tr>';
+ $("unclassifiedRows").innerHTML=unclassified.map(rowHtml).join("")||'<tr><td colspan="5" class="empty">No matching approved unclassified records.</td></tr>';};
  $("search").addEventListener("input",render);$("category").addEventListener("change",render);render();
 }
 function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
