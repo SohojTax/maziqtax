@@ -40,7 +40,7 @@ def sb(method, path, payload=None, params=None):
         headers=HEADERS,
         json=payload,
         params=params,
-        timeout=40,
+        timeout=(8, 20),
     )
     try:
         response.raise_for_status()
@@ -62,7 +62,7 @@ def source_rows():
 
 
 def extract_document(url):
-    response = SESSION.get(url, timeout=60)
+    response = SESSION.get(url, timeout=(8, 25))
     response.raise_for_status()
     raw = response.content
     digest = hashlib.sha256(raw).hexdigest()
@@ -98,7 +98,7 @@ def candidate_links(source):
         queue = [(source_url, 0)]
         visited = set()
         found = {}
-        max_pages = 20
+        max_pages = 6
 
         while queue and len(visited) < max_pages:
             page_url, depth = queue.pop(0)
@@ -106,7 +106,7 @@ def candidate_links(source):
                 continue
             visited.add(page_url)
 
-            response = SESSION.get(page_url, timeout=40)
+            response = SESSION.get(page_url, timeout=(8, 20))
             response.raise_for_status()
             soup = BeautifulSoup(response.text, "html.parser")
 
@@ -151,7 +151,7 @@ def candidate_links(source):
         )
         return {}
 
-    response = SESSION.get(source_url, timeout=40)
+    response = SESSION.get(source_url, timeout=(8, 20))
     response.raise_for_status()
     soup = BeautifulSoup(response.text, "html.parser")
     found = {}
@@ -238,15 +238,36 @@ def send_notifications(title, document_type, url):
 
 def main():
     total = 0
+    processed_urls = set()
+    max_total_documents = 40
     sources = source_rows()
     print(f"Active sources: {len(sources)}")
 
     for source in sources:
+        if total >= max_total_documents:
+            print(f"[LIMIT] Global document limit reached: {max_total_documents}")
+            break
         try:
             links = candidate_links(source)
-            print(f"[SOURCE] {source['name']}: {len(links)} candidate links")
+            is_bgpress = "bg press" in source.get("name", "").lower()
+            per_source_limit = 8 if is_bgpress else 18
+            print(
+                f"[SOURCE] {source['name']}: {len(links)} candidate links "
+                f"(processing max {per_source_limit})"
+            )
 
+            processed_for_source = 0
             for url, title in links.items():
+                if total >= max_total_documents:
+                    print(f"[LIMIT] Global document limit reached: {max_total_documents}")
+                    break
+                if url in processed_urls:
+                    continue
+                if processed_for_source >= per_source_limit:
+                    print(f"[LIMIT] Source limit reached for {source['name']}")
+                    break
+                processed_urls.add(url)
+                processed_for_source += 1
                 try:
                     extracted, digest, language, file_type = extract_document(url)
                     existing = sb(
