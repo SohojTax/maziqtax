@@ -23,7 +23,7 @@ footer{max-width:1120px;margin:28px auto;padding:0 18px 32px;color:var(--muted);
 <body>
 <header><div class="brand">MAZIQ <span>TAX</span> INTELLIGENCE<small>Bangladesh Tax Law Monitoring & Research</small></div><div>Tax · VAT · Customs · Legal Updates</div></header>
 <main>
-<section class="hero"><div><h1>Tax Intelligence Dashboard</h1><p>বাংলাদেশের কর আইন, SRO, বিধিমালা ও সরকারি প্রজ্ঞাপনের আপডেট।</p></div><span class="pill">MVP · Setup pending</span></section>
+<section class="hero"><div><h1>Tax Intelligence Dashboard</h1><p>বাংলাদেশের কর আইন, SRO, বিধিমালা ও সরকারি প্রজ্ঞাপনের আপডেট।</p></div><span class="pill">Detection active · Human review required</span></section>
 <section class="stats">
 <div class="stat"><strong id="total">—</strong><span>Approved publications</span></div>
 <div class="stat"><strong id="income">—</strong><span>Income Tax updates</span></div>
@@ -43,9 +43,9 @@ const $=id=>document.getElementById(id);
 async function load(){
  if(!CONFIG.supabaseUrl||!CONFIG.supabaseAnonKey)return;
  const base=CONFIG.supabaseUrl.replace(/\/$/,"")+"/rest/v1/";
- const headers={apikey:CONFIG.supabaseAnonKey,Authorization:"Bearer "+CONFIG.supabaseAnonKey};
+ const headers={apikey:CONFIG.supabaseAnonKey};
  const q=await fetch(base+"mtie_documents?select=id,title,category,document_type,publication_date,source_url,mtie_analyses(review_status)&workflow_status=eq.approved&order=publication_date.desc.nullslast",{headers});
- if(!q.ok)throw new Error("Dashboard data request failed");
+ if(!q.ok)throw new Error("Dashboard data request failed ("+q.status+")");
  const data=await q.json();$("total").textContent=data.length;
  $("income").textContent=data.filter(x=>x.category==="income_tax").length;
  $("recent").textContent=data.filter(x=>x.publication_date&&Date.now()-new Date(x.publication_date)<2592e6).length;
