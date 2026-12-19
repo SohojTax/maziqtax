@@ -148,6 +148,7 @@ def main():
                 row = {
                     "source_id": source["id"],
                     "title": title or "Untitled official publication",
+                    "category": source.get("category", "other"),
                     "document_type": classify(title, url),
                     "reference_no": ref.group(1) if ref else None,
                     "source_url": url,
