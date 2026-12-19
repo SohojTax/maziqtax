@@ -8,6 +8,8 @@ from urllib.parse import urljoin, urlparse
 
 import fitz
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 from bs4 import BeautifulSoup
 
 SUPABASE_URL = os.environ["SUPABASE_URL"].rstrip("/")
@@ -29,6 +31,17 @@ DOCNO = re.compile(
     re.I,
 )
 SESSION = requests.Session()
+RETRY_POLICY = Retry(
+    total=3,
+    connect=3,
+    read=2,
+    backoff_factor=1.0,
+    status_forcelist=(429, 500, 502, 503, 504),
+    allowed_methods=frozenset(["GET"]),
+    respect_retry_after_header=True,
+)
+SESSION.mount("https://", HTTPAdapter(max_retries=RETRY_POLICY))
+SESSION.mount("http://", HTTPAdapter(max_retries=RETRY_POLICY))
 SESSION.headers.update({
     "User-Agent": "MAZIQ-TAX-Intelligence/0.2 (+https://maziqtax.pages.dev)"
 })
@@ -138,6 +151,14 @@ def candidate_links(source):
                 is_pagination = bool(re.search(r"/(?:page|publication_date)/\d+/?$", path))
 
                 if is_pdf:
+                    # Exclude routine personnel notices from the tax-law feed.
+                    if re.search(
+                        r"(appointment|promotion|transfer|posting|recruitment|"
+                        r"নিয়োগ|নিয়োগ|পদোন্নতি|বদলি|প্রেষণ|কর্মকর্তা-কর্মচারী)",
+                        title,
+                        re.I,
+                    ):
+                        continue
                     found[href] = title
                 elif depth < 3 and (is_gazette_detail or is_pagination):
                     if href not in visited and all(item[0] != href for item in queue):
