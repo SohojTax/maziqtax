@@ -1,5 +1,4 @@
 import hashlib
-import json
 import os
 import re
 import sys
@@ -10,8 +9,6 @@ import fitz
 import requests
 from bs4 import BeautifulSoup
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
-SOURCES_FILE = os.path.join(ROOT, "config", "sources.json")
 SUPABASE_URL = os.environ["SUPABASE_URL"].rstrip("/")
 SUPABASE_KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
 HEADERS = {
@@ -25,157 +22,200 @@ MATCH = re.compile(
     r"finance act|অর্থ আইন|taxation|কর বিধি|কর প্রজ্ঞাপন|customs|vat|মূসক)",
     re.I,
 )
-DOCNO = re.compile(r"((?:S\.?R\.?O\.?|এস\.?\s*আর\.?\s*ও\.?)\s*(?:নং[-:]?\s*)?[\w/-]+)", re.I)
+DOCNO = re.compile(
+    r"((?:S\.?R\.?O\.?|এস\.?\s*আর\.?\s*ও\.?)\s*(?:নং[-:]?\s*)?[\w/-]+)",
+    re.I,
+)
 SESSION = requests.Session()
-SESSION.headers.update({"User-Agent": "MAZIQ-TAX-Intelligence/0.1 (official-publication-monitor)"})
+SESSION.headers.update({
+    "User-Agent": "MAZIQ-TAX-Intelligence/0.2 (+https://maziqtax.pages.dev)"
+})
 
 
 def sb(method, path, payload=None, params=None):
     response = SESSION.request(
-        method, f"{SUPABASE_URL}/rest/v1/{path}",
-        headers=HEADERS, json=payload, params=params, timeout=35
+        method,
+        f"{SUPABASE_URL}/rest/v1/{path}",
+        headers=HEADERS,
+        json=payload,
+        params=params,
+        timeout=40,
     )
     response.raise_for_status()
-    if response.text:
-        return response.json()
-    return None
+    return response.json() if response.text else None
 
 
 def source_rows():
-    return sb("GET", "mtie_sources", params={"select": "*", "active": "eq.true", "order": "name.asc"}) or []
+    return sb(
+        "GET",
+        "mtie_sources",
+        params={"select": "*", "active": "eq.true", "order": "name.asc"},
+    ) or []
 
 
-def extract_pdf(url):
-    r = SESSION.get(url, timeout=60)
-    r.raise_for_status()
-    if not r.content.startswith(b"%PDF"):
-        return "", hashlib.sha256(r.content).hexdigest(), "unknown"
-    digest = hashlib.sha256(r.content).hexdigest()
-    doc = fitz.open(stream=r.content, filetype="pdf")
-    text = "\n".join(page.get_text("text") for page in doc)
-    return text[:500000], digest, "bn" if re.search(r"[\u0980-\u09ff]", text) else "en"
+def extract_document(url):
+    response = SESSION.get(url, timeout=60)
+    response.raise_for_status()
+    raw = response.content
+    digest = hashlib.sha256(raw).hexdigest()
+    content_type = response.headers.get("Content-Type", "").lower()
+    is_pdf = raw.startswith(b"%PDF") or "application/pdf" in content_type or urlparse(url).path.lower().endswith(".pdf")
+
+    if is_pdf:
+        if not raw.startswith(b"%PDF"):
+            raise ValueError("URL was identified as PDF but response is not a PDF file")
+        with fitz.open(stream=raw, filetype="pdf") as pdf:
+            extracted = "\n".join(page.get_text("text") for page in pdf)
+        language = "bn" if re.search(r"[\u0980-\u09ff]", extracted) else "en"
+        return extracted[:500000], digest, language, "pdf"
+
+    soup = BeautifulSoup(raw, "html.parser")
+    for node in soup(["script", "style", "noscript", "nav", "footer"]):
+        node.decompose()
+    extracted = " ".join(soup.get_text(" ", strip=True).split())
+    language = "bn" if re.search(r"[\u0980-\u09ff]", extracted) else "en"
+    return extracted[:500000], digest, language, "html"
 
 
 def candidate_links(source):
-    r = SESSION.get(source["source_url"], timeout=35)
-    r.raise_for_status()
-    soup = BeautifulSoup(r.text, "html.parser")
+    response = SESSION.get(source["source_url"], timeout=40)
+    response.raise_for_status()
+    soup = BeautifulSoup(response.text, "html.parser")
     found = {}
-    for a in soup.select("a[href]"):
-        label = " ".join(a.get_text(" ", strip=True).split())
-        row = a.find_parent("tr")
+
+    for anchor in soup.select("a[href]"):
+        label = " ".join(anchor.get_text(" ", strip=True).split())
+        row = anchor.find_parent("tr")
         context = " ".join(row.get_text(" ", strip=True).split()) if row else ""
-        href = urljoin(source["source_url"], a.get("href", ""))
-        combined = f"{label} {context} {href}"
-        if not MATCH.search(combined):
-            continue
-        if not label or len(label) < 4:
-            label = context[:500] or "Official tax publication"
+        href = urljoin(source["source_url"], anchor.get("href", "").strip())
         if urlparse(href).scheme not in ("http", "https"):
             continue
         if href.rstrip("/") == source["source_url"].rstrip("/"):
             continue
-        found[href] = label[:500]
+
+        combined = f"{label} {context} {href}"
+        if not MATCH.search(combined):
+            continue
+        title = label if len(label) >= 4 else context[:500]
+        if not title:
+            title = "Official tax publication"
+        found[href] = title[:500]
+
     return found
 
 
 def classify(title, url):
-    s = f"{title} {url}".lower()
-    if "sro" in s or "এস.আর" in s or "এস আর" in s:
+    value = f"{title} {url}".lower()
+    if re.search(r"s\.?r\.?o\.?|এস\.?\s*আর", value):
         return "SRO"
-    if "finance act" in s or "অর্থ আইন" in s:
+    if "finance act" in value or "অর্থ আইন" in value:
         return "Finance Act"
-    if "rule" in s or "বিধিমালা" in s:
+    if "ordinance" in value or "অধ্যাদেশ" in value:
+        return "Ordinance"
+    if "rule" in value or "বিধিমালা" in value or "বিধি" in value:
         return "Rules"
-    if "circular" in s or "পরিপত্র" in s:
+    if "circular" in value or "পরিপত্র" in value:
         return "Circular"
-    if "order" in s or "আদেশ" in s:
+    if "order" in value or "আদেশ" in value:
         return "Order"
-    if "judgment" in s or "রায়" in s:
+    if "judgment" in value or "রায়" in value or "রায়" in value:
         return "Judgment"
     return "Other tax publication"
 
 
-def notify_telegram(text):
+def send_notifications(title, document_type, url):
+    message = (
+        "MAZIQ TAX — New official publication detected\n"
+        f"{title}\nType: {document_type}\nSource: {url}\n"
+        "Status: Detection only; legal analysis and human review pending."
+    )
     token = os.getenv("TELEGRAM_BOT_TOKEN")
     chat = os.getenv("TELEGRAM_CHAT_ID")
-    if not token or not chat:
-        return
-    r = SESSION.post(
-        f"https://api.telegram.org/bot{token}/sendMessage",
-        json={"chat_id": chat, "text": text, "disable_web_page_preview": True},
-        timeout=20,
-    )
-    r.raise_for_status()
+    if token and chat:
+        try:
+            response = SESSION.post(
+                f"https://api.telegram.org/bot{token}/sendMessage",
+                json={"chat_id": chat, "text": message, "disable_web_page_preview": True},
+                timeout=20,
+            )
+            response.raise_for_status()
+        except Exception as exc:
+            print(f"[TELEGRAM ERROR] {exc}", file=sys.stderr)
 
-
-def notify_email(subject, body):
-    key = os.getenv("RESEND_API_KEY")
-    to = os.getenv("MTIE_EMAIL_TO")
+    api_key = os.getenv("RESEND_API_KEY")
+    recipient = os.getenv("MTIE_EMAIL_TO")
     sender = os.getenv("MTIE_EMAIL_FROM")
-    if not all((key, to, sender)):
-        return
-    r = SESSION.post(
-        "https://api.resend.com/emails",
-        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
-        json={"from": sender, "to": [to], "subject": subject, "text": body},
-        timeout=20,
-    )
-    r.raise_for_status()
+    if api_key and recipient and sender:
+        try:
+            response = SESSION.post(
+                "https://api.resend.com/emails",
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                json={
+                    "from": sender,
+                    "to": [recipient],
+                    "subject": "MAZIQ TAX: New tax publication detected",
+                    "text": message,
+                },
+                timeout=20,
+            )
+            response.raise_for_status()
+        except Exception as exc:
+            print(f"[EMAIL ERROR] {exc}", file=sys.stderr)
 
 
 def main():
     total = 0
-    for source in source_rows():
-        if not source.get("active"):
-            continue
+    sources = source_rows()
+    print(f"Active sources: {len(sources)}")
+
+    for source in sources:
         try:
             links = candidate_links(source)
+            print(f"[SOURCE] {source['name']}: {len(links)} candidate links")
+
             for url, title in links.items():
-                is_pdf = ".pdf" in url.lower()
-                if is_pdf:
-                    extracted, digest, language = extract_pdf(url)
-                else:
-                    # The page is recorded first; linked PDF discovery is handled by later source adapters.
-                    extracted, digest, language = "", hashlib.sha256(url.encode()).hexdigest(), "unknown"
+                try:
+                    extracted, digest, language, file_type = extract_document(url)
+                    existing = sb(
+                        "GET",
+                        "mtie_documents",
+                        params={
+                            "select": "id",
+                            "source_id": f"eq.{source['id']}",
+                            "content_hash": f"eq.{digest}",
+                            "limit": "1",
+                        },
+                    )
+                    if existing:
+                        continue
 
-                exists = sb("GET", "mtie_documents", params={
-                    "select": "id",
-                    "source_id": f"eq.{source['id']}",
-                    "content_hash": f"eq.{digest}",
-                    "limit": "1",
-                })
-                if exists:
-                    continue
+                    reference = DOCNO.search(title)
+                    now = datetime.now(timezone.utc).isoformat()
+                    row = {
+                        "source_id": source["id"],
+                        "title": title,
+                        "category": source.get("category", "other"),
+                        "document_type": classify(title, url),
+                        "reference_no": reference.group(1) if reference else None,
+                        "source_url": url,
+                        "content_hash": digest,
+                        "language": language,
+                        "extracted_text": extracted or None,
+                        "workflow_status": "extracted" if extracted else "detected",
+                        "first_seen_at": now,
+                        "last_seen_at": now,
+                    }
+                    sb("POST", "mtie_documents", row)
+                    total += 1
+                    send_notifications(title, row["document_type"], url)
+                    print(f"[NEW] {file_type}: {title}")
 
-                ref = DOCNO.search(title)
-                row = {
-                    "source_id": source["id"],
-                    "title": title or "Untitled official publication",
-                    "category": source.get("category", "other"),
-                    "document_type": classify(title, url),
-                    "reference_no": ref.group(1) if ref else None,
-                    "source_url": url,
-                    "content_hash": digest,
-                    "language": language,
-                    "extracted_text": extracted or None,
-                    "workflow_status": "extracted" if extracted else "detected",
-                    "first_seen_at": datetime.now(timezone.utc).isoformat(),
-                    "last_seen_at": datetime.now(timezone.utc).isoformat(),
-                }
-                inserted = sb("POST", "mtie_documents", row)
-                total += 1
-                msg = (
-                    "MAZIQ TAX — New official publication detected\n"
-                    f"{title}\nType: {row['document_type']}\n"
-                    f"Source: {url}\n"
-                    "Status: Detected; legal analysis/review pending."
-                )
-                notify_telegram(msg)
-                notify_email("MAZIQ TAX: New tax publication detected", msg)
+                except Exception as exc:
+                    print(f"[DOCUMENT ERROR] {url}: {exc}", file=sys.stderr)
+
         except Exception as exc:
             print(f"[SOURCE ERROR] {source.get('name')}: {exc}", file=sys.stderr)
-            # Do not stop other official sources when one site is unavailable.
+
     print(f"Collector finished. New records: {total}")
 
 
