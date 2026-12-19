@@ -79,6 +79,10 @@ async function decide(card,action){
  const {data:userData}=await db.auth.getUser();const uid=userData.user.id;
  const {error}=await db.from("mtie_documents").update({workflow_status:next,record_scope:scope,review_note:note,reviewed_by:uid,reviewed_at:new Date().toISOString()}).eq("id",id);
  if(error){msg("Update failed: "+error.message,true);return}
+ if(d.ai){
+  const {error:analysisUpdateError}=await db.from("mtie_analyses").update({review_status:next==="approved"?"approved":next==="rejected"?"rejected":"needs_review",reviewer_note:note,reviewed_at:new Date().toISOString()}).eq("document_id",id);
+  if(analysisUpdateError){msg("Document decision saved, but AI summary status update failed: "+analysisUpdateError.message,true);return}
+ }
  const {error:auditError}=await db.from("mtie_review_events").insert({document_id:id,reviewer_id:uid,previous_status:d.workflow_status,new_status:next,record_scope:scope,note});
  if(auditError){msg("Decision saved, but audit log failed: "+auditError.message,true);return}
  msg("সিদ্ধান্ত সংরক্ষিত: "+next);
