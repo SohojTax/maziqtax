@@ -36,7 +36,7 @@ RETRY_POLICY = Retry(
     connect=3,
     read=2,
     backoff_factor=1.0,
-    status_forcelist=(429, 500, 502, 503, 504),
+    status_forcelist=(429, 500, 502, 503, 504, 520, 521, 522, 523, 524, 525, 526, 527),
     allowed_methods=frozenset(["GET"]),
     respect_retry_after_header=True,
 )
