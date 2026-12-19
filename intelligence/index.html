@@ -13,10 +13,11 @@ header{background:var(--green);color:#fff;padding:22px max(20px,calc((100% - 112
 .brand{font-weight:700;letter-spacing:.4px}.brand span{color:#e3c56f}header small{display:block;color:#c8d8cf;font-size:12px;margin-top:5px}
 main{max-width:1120px;margin:32px auto;padding:0 18px}.hero{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:24px}.hero h1{font-size:clamp(24px,4vw,36px);margin:0 0 8px;color:var(--green)}.hero p{margin:0;color:var(--muted)}
 .pill{background:#e5f2e9;color:var(--green2);padding:7px 11px;border-radius:99px;font-size:12px;font-weight:700}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:22px 0}.stat,.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:18px}.stat strong{display:block;font-size:28px;color:var(--green)}.stat span{font-size:13px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0}.stat,.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:18px}.stat strong{display:block;font-size:28px;color:var(--green)}.stat span{font-size:13px;color:var(--muted)}
 .panel h2{font-size:18px;margin:0 0 14px}.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.filters input,.filters select{padding:10px;border:1px solid var(--line);border-radius:8px;background:white}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:13px 10px;border-bottom:1px solid var(--line);font-size:14px}th{color:var(--muted);font-size:12px}td a{color:var(--green2);font-weight:600;text-decoration:none}.status{font-size:11px;background:#fff3d9;color:#805d10;padding:5px 8px;border-radius:99px}.empty{text-align:center;color:var(--muted);padding:32px}
 footer{max-width:1120px;margin:28px auto;padding:0 18px 32px;color:var(--muted);font-size:12px}
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:650px){header{align-items:flex-start;flex-direction:column}.hero{align-items:flex-start;flex-direction:column}.stats{grid-template-columns:1fr}table{min-width:650px}.table-wrap{overflow:auto}}
 </style>
 </head>
@@ -39,36 +40,74 @@ footer{max-width:1120px;margin:28px auto;padding:0 18px 32px;color:var(--muted);
 </main>
 <footer>MAZIQ TAX Intelligence · Detected records are not legally reviewed. Always consult the original Gazette and applicable law. This dashboard is not legal advice.</footer>
 <script>
-/* Public dashboard database connection will be configured after Supabase project creation.
-   Never place a service-role key in this file. */
-const CONFIG={supabaseUrl:"https://oyrklpjpnbfnygdhwqnj.supabase.co",supabaseAnonKey:"sb_publishable_cTD6-82PgMEKiats2yeWzA_2Lo0qhdO"};
-const $=id=>document.getElementById(id);
-async function load(){
- if(!CONFIG.supabaseUrl||!CONFIG.supabaseAnonKey)return;
- const base=CONFIG.supabaseUrl.replace(/\/$/,"")+"/rest/v1/";
- const headers={apikey:CONFIG.supabaseAnonKey};
- const q=await fetch(base+"mtie_documents?select=id,title,category,document_type,publication_date,source_url,record_scope,mtie_analyses(review_status)&workflow_status=eq.approved&order=publication_date.desc.nullslast",{headers});
- if(!q.ok)throw new Error("Dashboard data request failed ("+q.status+")");
- const data=await q.json();$("total").textContent=data.length;
- $("income").textContent=data.filter(x=>x.category==="income_tax").length;
- $("re // Use the database classification; do not infer legal status from title or age.
- $("unclassified").textContent=data.filter(x=>x.record_scope==="unclassified"||!x.record_scope).length;
-ion_date)<new Date(Date.now()-3*365.25*864e5);
-   return historicalPattern.test(title)||oldYear||oldDate;
- };
- const rowHtml=x=>'<tr><td>'+escapeHtml(x.title)+'</td><td>'+escapeHtml(x.document_type)+'</td><td>'+(x.publication_date||"—")+'</td><td><span class="status">Approved</span></td><td><a href="'+escapeAttr(x.source_url)+'" target="_blank" rel="noopener">Original ↗</a></td></tr>';
- const render=()=>{const term=$("search").value.toLowerCase(),cat=$("category").value;
- const matches=x=>(!term||(x.title+" "+x.document_type).toLowerCase().includes(term))&&(!cat||x.category===cat);
- const current=data.filter(x=>x.record_scope==="new_legal_update"&&matches(x));
- const history=data.filter(x=>x.record_scope==="historical_reference"&&matches(x));
- const unclassified=data.filter(x=>(x.record_scope==="unclassified"||!x.record_scope)&&matches(x));
- $("rows").innerHTML=current.map(rowHtml).join("")||'<tr><td colspan="5" class="empty">No matching approved legal updates.</td></tr>';
- $("historyRows").innerHTML=history.map(rowHtml).join("")||'<tr><td colspan="5" class="empty">No matching approved historical references.</td></tr>';
- $("unclassifiedRows").innerHTML=unclassified.map(rowHtml).join("")||'<tr><td colspan="5" class="empty">No matching approved unclassified records.</td></tr>';};
- $("search").addEventListener("input",render);$("category").addEventListener("change",render);render();
+/* Public publishable key only. Never expose the Supabase secret/service-role key here. */
+const CONFIG = {
+  supabaseUrl: "https://oyrklpjpnbfnygdhwqnj.supabase.co",
+  supabaseAnonKey: "sb_publishable_cTD6-82PgMEKiats2yeWzA_2Lo0qhdO"
+};
+const $ = id => document.getElementById(id);
+
+async function load() {
+  if (!CONFIG.supabaseUrl || !CONFIG.supabaseAnonKey) {
+    throw new Error("Supabase URL or publishable key is missing.");
+  }
+  const base = CONFIG.supabaseUrl.replace(/\/$/, "") + "/rest/v1/";
+  const headers = { apikey: CONFIG.supabaseAnonKey };
+  const endpoint = base + "mtie_documents?select=id,title,category,document_type,publication_date,source_url,record_scope,mtie_analyses(review_status)&workflow_status=eq.approved&order=publication_date.desc.nullslast";
+  const response = await fetch(endpoint, { headers });
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error("Supabase request failed (" + response.status + "): " + detail.slice(0, 300));
+  }
+  const data = await response.json();
+
+  $("total").textContent = data.length;
+  $("income").textContent = data.filter(x => x.category === "income_tax").length;
+  $("recent").textContent = data.filter(x => x.publication_date && Date.now() - new Date(x.publication_date).getTime() <= 30 * 864e5).length;
+  $("unclassified").textContent = data.filter(x => !x.record_scope || x.record_scope === "unclassified").length;
+
+  const rowHtml = x =>
+    '<tr><td>' + escapeHtml(x.title) + '</td><td>' + escapeHtml(x.document_type) +
+    '</td><td>' + escapeHtml(x.publication_date || "—") +
+    '</td><td><span class="status">Approved</span></td><td><a href="' +
+    escapeAttr(x.source_url) + '" target="_blank" rel="noopener">Original ↗</a></td></tr>';
+
+  function render() {
+    const term = $("search").value.trim().toLowerCase();
+    const category = $("category").value;
+    const matches = x =>
+      (!term || (String(x.title || "") + " " + String(x.document_type || "")).toLowerCase().includes(term)) &&
+      (!category || x.category === category);
+
+    const current = data.filter(x => x.record_scope === "new_legal_update" && matches(x));
+    const history = data.filter(x => x.record_scope === "historical_reference" && matches(x));
+    const unclassified = data.filter(x => (!x.record_scope || x.record_scope === "unclassified") && matches(x));
+
+    $("rows").innerHTML = current.map(rowHtml).join("") ||
+      '<tr><td colspan="5" class="empty">No matching approved legal updates.</td></tr>';
+    $("historyRows").innerHTML = history.map(rowHtml).join("") ||
+      '<tr><td colspan="5" class="empty">No matching approved historical references.</td></tr>';
+    $("unclassifiedRows").innerHTML = unclassified.map(rowHtml).join("") ||
+      '<tr><td colspan="5" class="empty">No matching approved unclassified records.</td></tr>';
+  }
+
+  $("search").addEventListener("input", render);
+  $("category").addEventListener("change", render);
+  render();
 }
-function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function escapeAttr(s){return escapeHtml(s);}
-load().catch(e=>console.error(e));
+
+function escapeHtml(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+function escapeAttr(value) { return escapeHtml(value); }
+
+load().catch(error => {
+  console.error("MAZIQ TAX dashboard:", error);
+  const rows = $("rows");
+  if (rows) rows.innerHTML =
+    '<tr><td colspan="5" class="empty">Database connection failed. Check Supabase API key and read permissions.</td></tr>';
+});
 </script>
 </body></html>
