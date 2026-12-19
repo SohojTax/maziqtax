@@ -286,6 +286,10 @@ def classify_scope(title, url, document_type):
     return "new_legal_update"
 
 
+class GeminiQuotaExhausted(RuntimeError):
+    """Raised when Gemini's project/model quota is exhausted."""
+
+
 def gemini_legal_analysis(title, document_type, source_url, extracted_text):
     """Create a cautious Bengali-first draft analysis; never approves a document."""
     api_key = os.getenv("GEMINI_API_KEY")
@@ -356,6 +360,15 @@ DOCUMENT TEXT:
 
     if response is None:
         raise RuntimeError("Gemini request ended without a response after retries.")
+    if response.status_code == 429 and (
+        "RESOURCE_EXHAUSTED" in response.text
+        or "generate_content_free_tier_requests" in response.text
+    ):
+        # A daily quota reset cannot be fixed by retrying this same request.
+        raise GeminiQuotaExhausted(
+            "Gemini daily request quota is exhausted; stopping this backfill "
+            "without spending further requests."
+        )
     if not response.content or not response.text.strip():
         raise RuntimeError(
             f"Gemini returned an empty response (HTTP {response.status_code}); "
@@ -429,6 +442,8 @@ def save_ai_analysis(document_id, title, document_type, source_url, extracted_te
         )
         print(f"[AI] Draft legal summary created (confidence {result.get('confidence', 0)}%).")
         return True
+    except GeminiQuotaExhausted:
+        raise
     except Exception as exc:
         print(f"[AI ERROR] Summary generation failed for {title}: {exc}", file=sys.stderr)
         return False
@@ -495,10 +510,11 @@ def backfill_ai_summaries(limit=5):
     created = 0
     skipped = 0
     scanned = 0
+    quota_exhausted = False
     page_size = 150
     offset = 0
 
-    while created < limit:
+    while created < limit and not quota_exhausted:
         rows = sb(
             "GET", "mtie_documents",
             params={
@@ -528,16 +544,22 @@ def backfill_ai_summaries(limit=5):
             if existing:
                 skipped += 1
                 continue
-            if save_ai_analysis(
-                row["id"], row["title"], row.get("document_type") or "unknown",
-                row["source_url"], row["extracted_text"]
-            ):
-                created += 1
-        if len(rows) < page_size:
+            try:
+                if save_ai_analysis(
+                    row["id"], row["title"], row.get("document_type") or "unknown",
+                    row["source_url"], row["extracted_text"]
+                ):
+                    created += 1
+            except GeminiQuotaExhausted as exc:
+                print(f"[AI QUOTA STOP] {exc}", file=sys.stderr)
+                quota_exhausted = True
+                break
+        if quota_exhausted or len(rows) < page_size:
             break
 
+    status = "stopped: Gemini quota exhausted" if quota_exhausted else "completed"
     print(
-        f"AI backfill finished. Drafts created: {created}; "
+        f"AI backfill {status}. Drafts created: {created}; "
         f"skipped: {skipped}; scanned: {scanned}"
     )
 
