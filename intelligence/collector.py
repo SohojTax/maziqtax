@@ -78,7 +78,72 @@ def extract_document(url):
 
 
 def candidate_links(source):
-    response = SESSION.get(source["source_url"], timeout=40)
+    source_name = source.get("name", "").lower()
+    source_url = source["source_url"]
+
+    # BG Press legacy archive adapter. The weekly and extraordinary archive
+    # expose paginated volume/year/month pages; follow only known Gazette paths.
+    if "bg press" in source_name and (
+        "weekly" in source_name or "extraordinary" in source_name
+    ):
+        root_host = urlparse(source_url).netloc.lower()
+        queue = [(source_url, 0)]
+        visited = set()
+        found = {}
+        max_pages = 20
+
+        while queue and len(visited) < max_pages:
+            page_url, depth = queue.pop(0)
+            if page_url in visited:
+                continue
+            visited.add(page_url)
+
+            response = SESSION.get(page_url, timeout=40)
+            response.raise_for_status()
+            soup = BeautifulSoup(response.text, "html.parser")
+
+            for anchor in soup.select("a[href]"):
+                label = " ".join(anchor.get_text(" ", strip=True).split())
+                row = anchor.find_parent("tr")
+                context = " ".join(row.get_text(" ", strip=True).split()) if row else ""
+                href = urljoin(page_url, anchor.get("href", "").strip())
+                parsed = urlparse(href)
+                if parsed.scheme not in ("http", "https"):
+                    continue
+                if parsed.netloc.lower() not in (root_host, "www.dpp.gov.bd", "dpp.gov.bd"):
+                    continue
+                if href.split("#")[0].rstrip("/") == page_url.split("#")[0].rstrip("/"):
+                    continue
+
+                path = parsed.path.lower()
+                title = (label if len(label) >= 4 else context or "BG Press Gazette")[:500]
+                is_pdf = path.endswith(".pdf") or ".pdf/" in path
+                is_gazette_detail = any(token in path for token in (
+                    "get_gazette_part",
+                    "extraordinary_gazettes_month_wise",
+                    "extraordinary_gazettes/",
+                    "weekly_gazettes/",
+                ))
+                is_pagination = bool(re.search(r"/(?:page|publication_date)/\d+/?$", path))
+
+                if is_pdf:
+                    found[href] = title
+                elif depth < 3 and (is_gazette_detail or is_pagination):
+                    if href not in visited and all(item[0] != href for item in queue):
+                        queue.append((href, depth + 1))
+
+        return found
+
+    # The post-1-July-2017 Gazette search portal requires office/memo/date
+    # search inputs. Do not pretend a generic crawler can enumerate its results.
+    if "bg press" in source_name and "search portal" in source_name:
+        print(
+            "[SOURCE NOTE] BG Press search portal requires structured search "
+            "inputs; automated enumeration is not enabled yet."
+        )
+        return {}
+
+    response = SESSION.get(source_url, timeout=40)
     response.raise_for_status()
     soup = BeautifulSoup(response.text, "html.parser")
     found = {}
@@ -87,10 +152,10 @@ def candidate_links(source):
         label = " ".join(anchor.get_text(" ", strip=True).split())
         row = anchor.find_parent("tr")
         context = " ".join(row.get_text(" ", strip=True).split()) if row else ""
-        href = urljoin(source["source_url"], anchor.get("href", "").strip())
+        href = urljoin(source_url, anchor.get("href", "").strip())
         if urlparse(href).scheme not in ("http", "https"):
             continue
-        if href.rstrip("/") == source["source_url"].rstrip("/"):
+        if href.rstrip("/") == source_url.rstrip("/"):
             continue
 
         combined = f"{label} {context} {href}"
