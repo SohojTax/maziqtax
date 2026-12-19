@@ -63,10 +63,14 @@ def candidate_links(source):
     found = {}
     for a in soup.select("a[href]"):
         label = " ".join(a.get_text(" ", strip=True).split())
+        row = a.find_parent("tr")
+        context = " ".join(row.get_text(" ", strip=True).split()) if row else ""
         href = urljoin(source["source_url"], a.get("href", ""))
-        combined = f"{label} {href}"
-        if not label or not MATCH.search(combined):
+        combined = f"{label} {context} {href}"
+        if not MATCH.search(combined):
             continue
+        if not label or len(label) < 4:
+            label = context[:500] or "Official tax publication"
         if urlparse(href).scheme not in ("http", "https"):
             continue
         if href.rstrip("/") == source["source_url"].rstrip("/"):
