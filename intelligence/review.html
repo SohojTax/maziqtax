@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="bn"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAZIQ TAX · Legal Review Panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--g:#10452f;--g2:#176b45;--gold:#c9a44c;--bg:#f4f8f5;--line:#e2e8e4;--ink:#18251e;--muted:#64736a;--red:#a42c2c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Noto Sans Bengali",sans-serif}
+header{background:var(--g);color:#fff;padding:20px max(18px,calc((100% - 1180px)/2));display:flex;justify-content:space-between;gap:15px;align-items:center}
+.brand{font-weight:700}.brand small{display:block;color:#c8d8cf;font-weight:400;margin-top:4px}
+main{max-width:1180px;margin:28px auto;padding:0 16px}.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+h1{color:var(--g);font-size:26px;margin:0 0 8px}h2{font-size:18px;margin:0 0 14px}.muted{color:var(--muted);font-size:13px}
+input,select,textarea,button{font:inherit;border-radius:8px;padding:10px;border:1px solid var(--line)}input,select,textarea{background:#fff;width:100%}textarea{min-height:120px;resize:vertical}
+button{cursor:pointer;background:var(--g2);color:#fff;border:0;font-weight:600}button.secondary{background:#e9f1ec;color:var(--g)}button.danger{background:#a42c2c}
+.grid{display:grid;grid-template-columns:2fr 1fr;gap:14px}.filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+#items{display:grid;gap:12px}.item{border:1px solid var(--line);border-radius:12px;padding:16px}.item h3{margin:0 0 8px;font-size:17px}.meta{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}.tag{background:#eef4ef;border-radius:30px;padding:4px 9px;font-size:11px;color:var(--g)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.source{color:var(--g2);font-weight:600;text-decoration:none}.error{color:var(--red)}.hidden{display:none!important}
+@media(max-width:720px){.grid,.filters{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}
+</style></head><body>
+<header><div class="brand">MAZIQ TAX INTELLIGENCE<small>Restricted · Human Legal Review</small></div><a href="/intelligence/" style="color:#fff">Public Dashboard ↗</a></header>
+<main>
+<section class="panel"><h1>Legal Review Panel</h1><p class="muted">শুধুমাত্র অনুমোদিত reviewer প্রবেশ করতে পারবেন। প্রতিটি সিদ্ধান্ত audit history-তে সংরক্ষিত হবে।</p>
+<div id="loginBox"><div class="grid"><div><label>Email</label><input id="email" type="email" autocomplete="username"></div><div><label>Password</label><input id="password" type="password" autocomplete="current-password"></div></div><div class="actions"><button id="loginBtn">Sign in</button></div></div>
+<div id="sessionBox" class="hidden"><span id="who" class="muted"></span> <button class="secondary" id="logoutBtn">Sign out</button></div>
+<p id="message" class="muted" role="status"></p></section>
+<section id="work" class="hidden">
+<div class="panel"><h2>Review Queue</h2><div class="filters"><input id="q" placeholder="শিরোনাম / Reference খুঁজুন"><select id="status"><option value="pending">Pending review</option><option value="all">All non-rejected</option><option value="needs_review">Needs review</option><option value="extracted">Extracted</option><option value="analysis_draft">Analysis draft</option></select><select id="scope"><option value="">সব scope</option><option value="new_legal_update">New legal update</option><option value="historical_reference">Historical reference</option><option value="administrative_notice">Administrative notice</option><option value="unclassified">Unclassified</option></select></div><p id="count" class="muted"></p><div id="items"></div></div>
+</section></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://oyrklpjpnbfnygdhwqnj.supabase.co";
+const SUPABASE_KEY="sb_publishable_cTD6-82PgMEKiats2yeWzA_2Lo0qhdO";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+let docs=[];
+function msg(s,bad=false){$("message").textContent=s;$("message").className=bad?"error": "muted"}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function sessionChanged(session){
+ const logged=!!session;
+ $("loginBox").classList.toggle("hidden",logged);$("sessionBox").classList.toggle("hidden",!logged);
+ $("work").classList.add("hidden");
+ if(!logged){$("who").textContent="";return}
+ $("who").textContent=session.user.email||"Signed in";
+ const {data:reviewer,error}=await db.from("mtie_reviewers").select("user_id,active").eq("user_id",session.user.id).maybeSingle();
+ if(error||!reviewer||!reviewer.active){msg("এই account-টি reviewer হিসেবে অনুমোদিত নয়।",true);await db.auth.signOut();return}
+ $("work").classList.remove("hidden");msg("Reviewer access verified.");
+ await loadQueue();
+}
+async function loadQueue(){
+ const {data,error}=await db.from("mtie_documents").select("id,title,category,document_type,reference_no,publication_date,effective_from,effective_to,source_url,extracted_text,workflow_status,record_scope,review_note,created_at").in("workflow_status",["extracted","analysis_draft","needs_review"]).order("created_at",{ascending:false}).limit(150);
+ if(error){msg("Queue load failed: "+error.message,true);return}
+ docs=data||[];render();
+}
+function render(){
+ const term=$("q").value.toLowerCase(),st=$("status").value,sc=$("scope").value;
+ const list=docs.filter(d=>(!term||(d.title+" "+(d.reference_no||"")).toLowerCase().includes(term))&&(!sc||d.record_scope===sc)&&(st==="all"||st==="pending"||d.workflow_status===st));
+ $("count").textContent=list.length+"টি রেকর্ড · মোট queue "+docs.length;
+ $("items").innerHTML=list.map(d=>'<article class="item" data-id="'+esc(d.id)+'"><h3>'+esc(d.title)+'</h3><div class="meta"><span class="tag">'+esc(d.category)+'</span><span class="tag">'+esc(d.document_type)+'</span><span class="tag">'+esc(d.workflow_status)+'</span><span class="tag">'+esc(d.publication_date||"তারিখ নেই")+'</span></div><p class="muted">Reference: '+esc(d.reference_no||"—")+' · Effective: '+esc(d.effective_from||"—")+' to '+esc(d.effective_to||"—")+'</p><p><a class="source" href="'+esc(d.source_url)+'" target="_blank" rel="noopener">মূল সরকারি উৎস / PDF খুলুন ↗</a></p><details><summary>Extracted text দেখুন</summary><pre style="white-space:pre-wrap;max-height:260px;overflow:auto;font:12px/1.5 inherit">'+esc((d.extracted_text||"").slice(0,12000))+'</pre></details><div class="grid" style="margin-top:12px"><div><label>Review classification</label><select class="decisionScope"><option value="unclassified">Unclassified</option><option value="new_legal_update">New legal update</option><option value="historical_reference">Historical reference</option><option value="administrative_notice">Administrative notice</option></select></div><div><label>Decision note (required)</label><textarea class="note" placeholder="আইনি ভিত্তি, প্রযোজ্য আইন/ধারা, প্রকাশ/কার্যকর তারিখ যাচাইয়ের নোট"></textarea></div></div><div class="actions"><button data-action="approve">Approve & publish</button><button class="secondary" data-action="needs_review">Keep for further review</button><button class="danger" data-action="reject">Reject</button></div></article>').join("")||'<p class="muted">কোনো matching record নেই।</p>';
+ document.querySelectorAll(".item").forEach(card=>{const d=docs.find(x=>x.id===card.dataset.id);card.querySelector(".decisionScope").value=d.record_scope||"unclassified"});
+}
+async function decide(card,action){
+ const id=card.dataset.id,d=docs.find(x=>x.id===id),scope=card.querySelector(".decisionScope").value,note=card.querySelector(".note").value.trim();
+ if(!note){msg("সিদ্ধান্তের কারণ/আইনি যাচাই নোট লিখুন।",true);return}
+ if(action==="approve"&&scope==="unclassified"){msg("Approve করার আগে সঠিক record scope নির্বাচন করুন।",true);return}
+ const next=action==="approve"?"approved":action==="reject"?"rejected":"needs_review";
+ const {data:userData}=await db.auth.getUser();const uid=userData.user.id;
+ const {error}=await db.from("mtie_documents").update({workflow_status:next,record_scope:scope,review_note:note,reviewed_by:uid,reviewed_at:new Date().toISOString()}).eq("id",id);
+ if(error){msg("Update failed: "+error.message,true);return}
+ const {error:auditError}=await db.from("mtie_review_events").insert({document_id:id,reviewer_id:uid,previous_status:d.workflow_status,new_status:next,record_scope:scope,note});
+ if(auditError){msg("Decision saved, but audit log failed: "+auditError.message,true);return}
+ msg("সিদ্ধান্ত সংরক্ষিত: "+next);
+ await loadQueue();
+}
+$("loginBtn").onclick=async()=>{msg("Signing in…");const {data,error}=await db.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error){msg(error.message,true);return}await sessionChanged(data.session)};
+$("logoutBtn").onclick=()=>db.auth.signOut();
+$("q").oninput=render;$("status").onchange=render;$("scope").onchange=render;
+$("items").onclick=e=>{const b=e.target.closest("button[data-action]");if(b)decide(b.closest(".item"),b.dataset.action)};
+db.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>sessionChanged(session),0)});
+db.auth.getSession().then(({data})=>sessionChanged(data.session));
+</script></body></html>
