@@ -457,38 +457,55 @@ def update_source_status(source_id, status, error=None):
 
 
 def backfill_ai_summaries(limit=5):
-    """Generate reviewer-only AI drafts for a page of existing pending documents."""
-    rows = sb(
-        "GET", "mtie_documents",
-        params={
-            "select": "id,title,document_type,source_url,extracted_text,workflow_status",
-            "workflow_status": "in.(extracted,analysis_draft,needs_review)",
-            "order": "created_at.asc",
-            "limit": "150",
-        },
-    ) or []
+    """Generate reviewer-only AI drafts, paging through the full pending queue."""
     created = 0
     skipped = 0
-    for row in rows:
-        if created >= limit:
-            break
-        if not row.get("extracted_text"):
-            print(f"[AI BACKFILL SKIP] No extracted text: {row.get('title')}")
-            skipped += 1
-            continue
-        existing = sb(
-            "GET", "mtie_analyses",
-            params={"select": "id", "document_id": f"eq.{row['id']}", "limit": "1"},
+    scanned = 0
+    page_size = 150
+    offset = 0
+
+    while created < limit:
+        rows = sb(
+            "GET", "mtie_documents",
+            params={
+                "select": "id,title,document_type,source_url,extracted_text,workflow_status",
+                "workflow_status": "in.(extracted,analysis_draft,needs_review)",
+                "order": "created_at.asc,id.asc",
+                "limit": str(page_size),
+                "offset": str(offset),
+            },
         ) or []
-        if existing:
-            skipped += 1
-            continue
-        if save_ai_analysis(
-            row["id"], row["title"], row.get("document_type") or "unknown",
-            row["source_url"], row["extracted_text"]
-        ):
-            created += 1
-    print(f"AI backfill finished. Drafts created: {created}; skipped: {skipped}; scanned: {len(rows)}")
+        if not rows:
+            break
+
+        scanned += len(rows)
+        offset += len(rows)
+        for row in rows:
+            if created >= limit:
+                break
+            if not row.get("extracted_text"):
+                print(f"[AI BACKFILL SKIP] No extracted text: {row.get('title')}")
+                skipped += 1
+                continue
+            existing = sb(
+                "GET", "mtie_analyses",
+                params={"select": "id", "document_id": f"eq.{row['id']}", "limit": "1"},
+            ) or []
+            if existing:
+                skipped += 1
+                continue
+            if save_ai_analysis(
+                row["id"], row["title"], row.get("document_type") or "unknown",
+                row["source_url"], row["extracted_text"]
+            ):
+                created += 1
+        if len(rows) < page_size:
+            break
+
+    print(
+        f"AI backfill finished. Drafts created: {created}; "
+        f"skipped: {skipped}; scanned: {scanned}"
+    )
 
 
 def main():
