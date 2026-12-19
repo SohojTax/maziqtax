@@ -1,0 +1,41 @@
+name: MAZIQ TAX Intelligence Monitor
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Every 15 minutes; scheduled execution is best-effort.
+    - cron: "7,22,37,52 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mtie-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: intelligence/requirements.txt
+      - name: Install dependencies
+        run: pip install -r intelligence/requirements.txt
+      - name: Run official source collector
+        working-directory: intelligence
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          MTIE_EMAIL_FROM: ${{ secrets.MTIE_EMAIL_FROM }}
+          MTIE_EMAIL_TO: ${{ secrets.MTIE_EMAIL_TO }}
+        run: python collector.py
