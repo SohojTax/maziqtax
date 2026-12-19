@@ -11,9 +11,10 @@ from bs4 import BeautifulSoup
 
 SUPABASE_URL = os.environ["SUPABASE_URL"].rstrip("/")
 SUPABASE_KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+# Supabase sb_secret_* keys are not JWTs: send them only via apikey.
+# This also remains compatible with the legacy service_role key.
 HEADERS = {
     "apikey": SUPABASE_KEY,
-    "Authorization": f"Bearer {SUPABASE_KEY}",
     "Content-Type": "application/json",
     "Prefer": "return=representation",
 }
@@ -41,7 +42,14 @@ def sb(method, path, payload=None, params=None):
         params=params,
         timeout=40,
     )
-    response.raise_for_status()
+    try:
+        response.raise_for_status()
+    except requests.HTTPError as exc:
+        detail = response.text[:1200].replace("\\n", " ")
+        raise RuntimeError(
+            f"Supabase {method} /{path} failed "
+            f"({response.status_code}): {detail}"
+        ) from exc
     return response.json() if response.text else None
 
 
