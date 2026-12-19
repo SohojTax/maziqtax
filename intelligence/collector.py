@@ -293,8 +293,8 @@ def gemini_legal_analysis(title, document_type, source_url, extracted_text):
         print("[AI] GEMINI_API_KEY not configured; skipping AI analysis.")
         return None
 
-    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
-    endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+    endpoint = "https://generativelanguage.googleapis.com/v1beta/interactions"
     prompt = """You are a careful Bangladesh tax-law research assistant. Analyze ONLY the supplied official document text.
 Return ONLY valid JSON with these keys:
 summary_bn (string), summary_en (string), key_changes (array of short strings),
@@ -313,16 +313,26 @@ DOCUMENT TEXT:
         endpoint,
         headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
         json={
-            "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0.1, "responseMimeType": "application/json"}
+            "model": model,
+            "input": prompt,
+            "generation_config": {"thinking_level": "low"},
         },
-        timeout=(10, 90),
+        timeout=(10, 120),
     )
     response.raise_for_status()
     payload = response.json()
-    text_out = payload["candidates"][0]["content"]["parts"][0]["text"]
-    # Be tolerant of model-added JSON code fences.
-    text_out = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", text_out, flags=re.I)
+    if payload.get("status") != "completed":
+        raise RuntimeError(f"Gemini interaction status: {payload.get('status')}")
+    text_out = ""
+    for step in payload.get("steps", []):
+        if step.get("type") == "model_output":
+            text_out = "".join(
+                part.get("text", "") for part in step.get("content", [])
+                if part.get("type") == "text"
+            )
+    if not text_out:
+        raise RuntimeError("Gemini returned no text output")
+    text_out = re.sub(r"^\\s*```(?:json)?\\s*|\\s*```\\s*$", "", text_out, flags=re.I)
     import json
     result = json.loads(text_out)
     allowed = {"new_legal_update", "historical_reference", "administrative_notice", "unclassified"}
@@ -339,7 +349,7 @@ def save_ai_analysis(document_id, title, document_type, source_url, extracted_te
             return False
         analysis = {
             "document_id": document_id,
-            "model_name": os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+            "model_name": os.getenv("GEMINI_MODEL", "gemini-3.8-flash"),
             "summary_bn": result.get("summary_bn", ""),
             "summary_en": result.get("summary_en", ""),
             "key_changes": result.get("key_changes") or [],
