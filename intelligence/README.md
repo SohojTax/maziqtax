@@ -1,65 +1,57 @@
 # MAZIQ TAX Intelligence Engine (MTIE)
 
-An isolated legal-publication monitoring and intelligence module for MAZIQ TAX. The existing public website and tax calculator remain unchanged.
+A separate monitoring module for official Bangladesh tax and legal publications. The existing MAZIQ TAX website and tax calculator are not modified by this module.
 
-## Architecture
+## Current MVP architecture
 
-- **Existing website:** Cloudflare Pages static site at https://maziqtax.pages.dev
-- **Dashboard:** static bilingual dashboard under `intelligence/`, served by the existing Pages project.
-- **Database:** Supabase Postgres (Free tier for MVP).
-- **Scheduler/collector:** GitHub Actions scheduled workflow (15-minute target; schedules are best-effort, not a real-time SLA).
-- **Document processing:** Python, requests, BeautifulSoup, PyMuPDF; OCR added for scanned PDFs.
-- **AI analysis:** provider adapter; AI output is always a draft until a human approves it.
-- **Notifications:** Telegram Bot API + Resend email API.
-- **Secrets:** GitHub Actions secrets for collector/notification credentials; Supabase service-role key is never exposed to browser code.
+- **Website/dashboard:** static dashboard at `/intelligence/`, intended for the existing Cloudflare Pages deployment.
+- **Database:** Supabase Postgres.
+- **Scheduler:** GitHub Actions, configured for a 15-minute target; scheduled runs are best-effort and may be delayed.
+- **Collector:** Python requests + BeautifulSoup + PyMuPDF.
+- **Notifications:** optional Telegram Bot API and Resend email.
+- **Browser security:** dashboard uses only the Supabase publishable key; collector uses the service-role key through GitHub Actions secrets.
 
-## Coverage
+## Intended coverage
 
 Income Tax, VAT, Customs, Finance Acts, Ordinances, Rules, SROs, NBR circulars/general orders/notifications, budget documents, tax-related judgments, and relevant tax treaties.
 
-The source registry must contain only official or primary sources. Each source is reviewed before activation. The collector records the source URL, first-seen time, publication date (when available), content hash, and collection status.
+Coverage is not complete yet. Only sources explicitly inserted into `mtie_sources` and marked active are monitored. Every source URL and page structure must be checked before activation.
 
-## Publication lifecycle
+## What the current collector does
 
-`detected -> extracted -> analysis_draft -> needs_review -> approved/rejected`
+1. Reads active source rows from Supabase.
+2. Scans each source page for links whose visible text, table context, or URL contains tax-related terms.
+3. Downloads candidate HTML/PDF documents and extracts text from HTML and text-based PDFs.
+4. Computes a SHA-256 hash and skips an exact duplicate for the same source.
+5. Inserts newly detected documents into `mtie_documents`.
+6. Sends optional detection alerts through Telegram and/or email.
 
-- Original official source URL and extracted source text are preserved.
-- Duplicate detection uses a SHA-256 content hash and source identifier.
-- A changed document creates a new version; it does not overwrite the earlier version.
-- Notifications distinguish **newly detected** from **legally reviewed**.
-- Only approved analysis is displayed as legal guidance. Drafts are clearly labelled and are not pushed as definitive legal conclusions.
+## Important limitations
 
-## Free-tier deployment
-
-1. Create a Supabase project and run `supabase/schema.sql`.
-2. Add GitHub repository secrets listed in `.env.example`.
-3. Add official source URLs to `config/sources.json`; validate each source manually.
-4. Enable the scheduled workflow in GitHub Actions.
-5. Create a Telegram bot and set the chat ID.
-6. Verify a sending domain with Resend before enabling email notifications.
-7. Deploy the dashboard with the existing Cloudflare Pages project.
-
-### Free-tier caveats
-
-- Supabase Free currently provides a 500 MB database and 1 GB file storage, but projects may pause after a week of low activity. It has no automatic backups on Free. Do not treat it as the only archive of original legal documents.
-- GitHub scheduled workflows can be delayed and are best-effort. The 15-minute interval is a target, not an instant-alert guarantee; public-repository scheduled workflows may be disabled after 60 days without repository activity.
-- Resend Free currently lists 3,000 emails/month and 100/day. Quotas and verification requirements can change.
-- Cloudflare Workers Free currently lists 100,000 requests/day and 5 Cron Triggers/account. This MVP uses GitHub Actions for collection to avoid a Worker CPU limit on large PDF parsing.
+- Scanned-PDF OCR is **not implemented**.
+- AI summaries, legal analysis, tax-year impact analysis, effective-date verification, and human approval workflow are **not implemented**.
+- The collector does not yet maintain document version history or reliably extract official publication/effective dates.
+- Source-page layouts and candidate matching require source-by-source testing; false positives and missed links are possible.
+- Notification delivery is best-effort. Delivery logs and automatic retry queues are not implemented.
+- The dashboard displays only records whose document status is manually set to `approved`. No public legal conclusion should be inferred from a detected/extracted record.
 
 ## Security
 
-- Never commit API keys, bot tokens, service-role keys, SMTP passwords, or private tax/client documents.
-- Browser code may use only a Supabase publishable/anon key with Row Level Security.
-- Collector uses the Supabase service-role key only in GitHub Actions.
-- RLS restricts public dashboard reads to approved records.
-- Admin review and approval require authenticated access; do not expose review actions to anonymous visitors.
+- Never commit API keys, bot tokens, service-role keys, or private taxpayer/client documents.
+- Never put the Supabase service-role key in browser code.
+- Keep Row Level Security enabled. The publishable key is safe for browser use only with correctly configured RLS.
+- Legal updates must be checked against the original Gazette/official source and reviewed by a qualified human before being presented as legal guidance.
 
-## Current implementation status
+## Deployment sequence
 
-Phase 0: repository isolation, architecture and database schema.
-Phase 1: Supabase setup, source validation and first collector.
-Phase 2: extraction, deduplication, analysis drafts and review workflow.
-Phase 3: dashboard, Telegram/email delivery and monitoring.
-Phase 4: VAT/Customs/judgments expansion and legal version comparison.
+1. Run `supabase/schema.sql` in the Supabase SQL Editor.
+2. Run `supabase/seed_sources.sql` if the seed URLs are still valid and not already inserted.
+3. Add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` as GitHub Actions repository secrets.
+4. Add Telegram/Resend secrets only after configuring those services.
+5. Manually test each source with `active=false` first; activate only after its listing page and extracted candidates have been reviewed.
+6. Run the workflow manually from GitHub Actions and inspect the logs before enabling unattended monitoring.
+7. Confirm the Cloudflare Pages build publishes the `intelligence/` folder at `/intelligence/`.
 
-No claim of complete or live monitoring should be made until source coverage, scheduler, database, and notifications pass end-to-end tests.
+## Current status
+
+This is an early detection prototype, not a complete tax-law intelligence service. Do not describe it as live, comprehensive, AI-analysed, OCR-enabled, or legally verified until those capabilities have been implemented and end-to-end tested.
