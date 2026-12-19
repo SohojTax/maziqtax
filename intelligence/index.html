@@ -53,7 +53,7 @@ async function load() {
   }
   const base = CONFIG.supabaseUrl.replace(/\/$/, "") + "/rest/v1/";
   const headers = { apikey: CONFIG.supabaseAnonKey };
-  const endpoint = base + "mtie_documents?select=id,title,category,document_type,publication_date,source_url,record_scope,mtie_analyses(review_status)&workflow_status=eq.approved&order=publication_date.desc.nullslast";
+  const endpoint = base + "mtie_documents?select=id,title,category,document_type,publication_date,source_url,record_scope,mtie_analyses(summary_bn,summary_en,key_changes,legal_references,effective_date_notes,review_status)&workflow_status=eq.approved&order=publication_date.desc.nullslast";
   const response = await fetch(endpoint, { headers });
   if (!response.ok) {
     const detail = await response.text();
@@ -69,7 +69,10 @@ async function load() {
   const rowHtml = x =>
     '<tr><td>' + escapeHtml(x.title) + '</td><td>' + escapeHtml(x.document_type) +
     '</td><td>' + escapeHtml(x.publication_date || "—") +
-    '</td><td><span class="status">Approved</span></td><td><a href="' +
+    '</td><td><span class="status">Approved</span>' +
+    (x.mtie_analyses && x.mtie_analyses.length && x.mtie_analyses[0].summary_bn
+      ? '<details style="margin-top:8px"><summary>AI Legal Summary</summary><p>' + escapeHtml(x.mtie_analyses[0].summary_bn) + '</p><p><b>মূল পরিবর্তন</b></p><ul>' + (x.mtie_analyses[0].key_changes||[]).map(v=>'<li>'+escapeHtml(v)+'</li>').join('') + '</ul><p><b>কার্যকর তারিখ:</b> '+escapeHtml(x.mtie_analyses[0].effective_date_notes||'উল্লেখ নেই')+'</p></details>'
+      : '') + '</td><td><a href="' +
     escapeAttr(x.source_url) + '" target="_blank" rel="noopener">Original ↗</a></td></tr>';
 
   function render() {
