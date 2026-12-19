@@ -315,6 +315,7 @@ DOCUMENT TEXT:
         json={
             "model": model,
             "input": prompt,
+            "store": False,
             "generation_config": {"thinking_level": "low"},
         },
         timeout=(10, 120),
