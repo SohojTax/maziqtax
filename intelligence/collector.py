@@ -11,10 +11,11 @@ from bs4 import BeautifulSoup
 
 SUPABASE_URL = os.environ["SUPABASE_URL"].rstrip("/")
 SUPABASE_KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
-# Supabase sb_secret_* keys are not JWTs: send them only via apikey.
-# This also remains compatible with the legacy service_role key.
+# This collector requires the legacy service_role JWT so PostgREST runs
+# with the service_role database role and bypasses table RLS.
 HEADERS = {
     "apikey": SUPABASE_KEY,
+    "Authorization": f"Bearer {SUPABASE_KEY}",
     "Content-Type": "application/json",
     "Prefer": "return=representation",
 }
