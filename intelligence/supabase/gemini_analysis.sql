@@ -28,3 +28,14 @@ create policy "Public sees analyses of approved documents"
       where d.id = document_id and d.workflow_status = 'approved'
     )
   );
+
+-- Reviewers can update analysis review metadata only; AI-generated content is immutable from the panel.
+drop policy if exists "Reviewers can update analysis review status" on public.mtie_analyses;
+create policy "Reviewers can update analysis review status"
+  on public.mtie_analyses for update to authenticated
+  using (public.mtie_is_reviewer())
+  with check (public.mtie_is_reviewer());
+
+revoke update on public.mtie_analyses from authenticated;
+grant update (review_status, reviewer_note, reviewed_at)
+  on public.mtie_analyses to authenticated;
