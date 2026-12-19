@@ -321,10 +321,24 @@ def main():
                     break
 
                 processed_urls.add(url)
-                processed_for_source += 1
                 try:
+                    # Skip URLs already stored so older links do not consume the
+                    # per-source quota on every scheduled run.
+                    existing_url = sb(
+                        "GET",
+                        "mtie_documents",
+                        params={
+                            "select": "id",
+                            "source_id": f"eq.{source['id']}",
+                            "source_url": f"eq.{url}",
+                            "limit": "1",
+                        },
+                    )
+                    if existing_url:
+                        continue
+
                     extracted, digest, language, file_type = extract_document(url)
-                    existing = sb(
+                    existing_hash = sb(
                         "GET",
                         "mtie_documents",
                         params={
@@ -334,9 +348,10 @@ def main():
                             "limit": "1",
                         },
                     )
-                    if existing:
+                    if existing_hash:
                         continue
 
+                    processed_for_source += 1
                     reference = DOCNO.search(title)
                     now = datetime.now(timezone.utc).isoformat()
                     row = {
