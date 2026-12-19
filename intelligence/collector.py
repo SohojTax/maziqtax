@@ -293,7 +293,7 @@ def gemini_legal_analysis(title, document_type, source_url, extracted_text):
         print("[AI] GEMINI_API_KEY not configured; skipping AI analysis.")
         return None
 
-    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
     endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     prompt = """You are a careful Bangladesh tax-law research assistant. Analyze ONLY the supplied official document text.
 Return ONLY valid JSON with these keys:
@@ -339,7 +339,7 @@ def save_ai_analysis(document_id, title, document_type, source_url, extracted_te
             return False
         analysis = {
             "document_id": document_id,
-            "model_name": os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+            "model_name": os.getenv("GEMINI_MODEL", "gemini-3.8-flash"),
             "summary_bn": result.get("summary_bn", ""),
             "summary_en": result.get("summary_en", ""),
             "key_changes": result.get("key_changes") or [],
@@ -422,7 +422,7 @@ def update_source_status(source_id, status, error=None):
         print(f"[STATUS ERROR] Could not update source status: {exc}", file=sys.stderr)
 
 
-def backfill_ai_summaries(limit=5, offset=0):
+def backfill_ai_summaries(limit=5):
     """Generate reviewer-only AI drafts for a page of existing pending documents."""
     rows = sb(
         "GET", "mtie_documents",
@@ -430,13 +430,14 @@ def backfill_ai_summaries(limit=5, offset=0):
             "select": "id,title,document_type,source_url,extracted_text,workflow_status",
             "workflow_status": "in.(extracted,analysis_draft,needs_review)",
             "order": "created_at.asc",
-            "limit": str(limit),
-            "offset": str(offset),
+            "limit": "150",
         },
     ) or []
     created = 0
     skipped = 0
     for row in rows:
+        if created >= limit:
+            break
         if not row.get("extracted_text"):
             print(f"[AI BACKFILL SKIP] No extracted text: {row.get('title')}")
             skipped += 1
@@ -562,6 +563,6 @@ def main():
 
 if __name__ == "__main__":
     if "--backfill-ai" in sys.argv:
-        backfill_ai_summaries(limit=int(os.getenv("GEMINI_BACKFILL_BATCH_SIZE", "5")), offset=int(os.getenv("GEMINI_BACKFILL_OFFSET", "0")) )
+        backfill_ai_summaries(limit=int(os.getenv("GEMINI_BACKFILL_BATCH_SIZE", "5")) )
     else:
         main()
