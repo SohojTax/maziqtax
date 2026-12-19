@@ -294,7 +294,7 @@ def gemini_legal_analysis(title, document_type, source_url, extracted_text):
         return None
 
     model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
-    endpoint = "https://generativelanguage.googleapis.com/v1beta/interactions"
+    endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     prompt = """You are a careful Bangladesh tax-law research assistant. Analyze ONLY the supplied official document text.
 Return ONLY valid JSON with these keys:
 summary_bn (string), summary_en (string), key_changes (array of short strings),
@@ -307,35 +307,58 @@ DOCUMENT TITLE: """ + title + """
 DOCUMENT TYPE: """ + document_type + """
 OFFICIAL SOURCE: """ + source_url + """
 DOCUMENT TEXT:
-""" + (extracted_text or "")[:35000]
+""" + (extracted_text or "")[:30000]
 
     response = SESSION.post(
         endpoint,
         headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
         json={
-            "model": model,
-            "input": prompt,
-            "store": False,
-            "generation_config": {"thinking_level": "low"},
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": {
+                "responseMimeType": "application/json",
+                "thinkingConfig": {"thinkingLevel": "LOW"},
+                "maxOutputTokens": 4096,
+            },
         },
-        timeout=(10, 120),
+        timeout=(15, 180),
     )
-    response.raise_for_status()
-    payload = response.json()
-    if payload.get("status") != "completed":
-        raise RuntimeError(f"Gemini interaction status: {payload.get('status')}")
-    text_out = ""
-    for step in payload.get("steps", []):
-        if step.get("type") == "model_output":
-            text_out = "".join(
-                part.get("text", "") for part in step.get("content", [])
-                if part.get("type") == "text"
-            )
-    if not text_out:
-        raise RuntimeError("Gemini returned no text output")
-    text_out = re.sub(r"^\\s*```(?:json)?\\s*|\\s*```\\s*$", "", text_out, flags=re.I)
+    if not response.content or not response.text.strip():
+        raise RuntimeError(
+            f"Gemini returned an empty response (HTTP {response.status_code}); "
+            f"content-type={response.headers.get('Content-Type', 'unknown')}"
+        )
+    try:
+        response.raise_for_status()
+    except requests.HTTPError as exc:
+        detail = response.text[:1500].replace("\n", " ")
+        raise RuntimeError(
+            f"Gemini HTTP {response.status_code}: {detail}"
+        ) from exc
+
+    try:
+        payload = response.json()
+    except ValueError as exc:
+        detail = response.text[:500].replace("\n", " ")
+        raise RuntimeError(
+            f"Gemini returned non-JSON response (HTTP {response.status_code}): {detail}"
+        ) from exc
+
+    candidates = payload.get("candidates") or []
+    if not candidates:
+        feedback = payload.get("promptFeedback") or {}
+        raise RuntimeError(f"Gemini returned no candidates: {feedback}")
+    parts = (candidates[0].get("content") or {}).get("parts") or []
+    text_out = "".join(part.get("text", "") for part in parts if part.get("text"))
+    if not text_out.strip():
+        finish = candidates[0].get("finishReason", "unknown")
+        raise RuntimeError(f"Gemini returned empty candidate text (finishReason={finish})")
+
     import json
-    result = json.loads(text_out)
+    try:
+        result = json.loads(text_out)
+    except ValueError as exc:
+        raise RuntimeError(f"Gemini output was not valid JSON: {text_out[:500]}") from exc
+
     allowed = {"new_legal_update", "historical_reference", "administrative_notice", "unclassified"}
     if result.get("suggested_scope") not in allowed:
         result["suggested_scope"] = "unclassified"
