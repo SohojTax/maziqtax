@@ -2,6 +2,7 @@ import hashlib
 import os
 import re
 import sys
+import time
 from datetime import datetime, timezone
 from urllib.parse import urljoin, urlparse
 
@@ -155,6 +156,8 @@ def candidate_links(source):
     response.raise_for_status()
     soup = BeautifulSoup(response.text, "html.parser")
     found = {}
+    is_income_tax_publications = "income tax publications" in source_name
+    is_income_tax_sros = "income tax sros" in source_name
 
     for anchor in soup.select("a[href]"):
         label = " ".join(anchor.get_text(" ", strip=True).split())
@@ -167,8 +170,27 @@ def candidate_links(source):
             continue
 
         combined = f"{label} {context} {href}"
-        if not MATCH.search(combined):
+        parsed_path = urlparse(href).path.lower()
+        is_pdf = parsed_path.endswith(".pdf") or ".pdf/" in parsed_path
+
+        # NBR listing pages contain global navigation links for VAT and Customs.
+        # Keep the Income Tax Publications feed focused on actual downloadable
+        # publications, and the SRO feed focused on SRO/PDF records.
+        if is_income_tax_publications:
+            if not is_pdf:
+                continue
+            if re.search(r"\b(vat|customs|মূসক)\b", combined, re.I):
+                continue
+        elif is_income_tax_sros:
+            if not is_pdf and not re.search(r"s\.?r\.?o\.?|এস\.?\s*আর", combined, re.I):
+                continue
+            if re.search(r"\b(vat|customs|মূসক)\b", combined, re.I):
+                continue
+        elif "bg press" in source_name and not is_pdf:
             continue
+        elif not MATCH.search(combined):
+            continue
+
         title = label if len(label) >= 4 else context[:500]
         if not title:
             title = "Official tax publication"
@@ -236,21 +258,40 @@ def send_notifications(title, document_type, url):
             print(f"[EMAIL ERROR] {exc}", file=sys.stderr)
 
 
+def update_source_status(source_id, status, error=None):
+    try:
+        sb(
+            "PATCH",
+            "mtie_sources",
+            payload={
+                "last_checked_at": datetime.now(timezone.utc).isoformat(),
+                "last_status": status,
+                "last_error": (str(error)[:1000] if error else None),
+            },
+            params={"id": f"eq.{source_id}"},
+        )
+    except Exception as exc:
+        print(f"[STATUS ERROR] Could not update source status: {exc}", file=sys.stderr)
+
+
 def main():
+    started = time.monotonic()
     total = 0
     processed_urls = set()
-    max_total_documents = 40
+    max_total_documents = 24
+    max_runtime_seconds = 7 * 60
     sources = source_rows()
     print(f"Active sources: {len(sources)}")
 
     for source in sources:
-        if total >= max_total_documents:
-            print(f"[LIMIT] Global document limit reached: {max_total_documents}")
+        if total >= max_total_documents or time.monotonic() - started >= max_runtime_seconds:
+            print("[LIMIT] Global document/time budget reached.")
             break
+
         try:
             links = candidate_links(source)
             is_bgpress = "bg press" in source.get("name", "").lower()
-            per_source_limit = 8 if is_bgpress else 18
+            per_source_limit = 5 if is_bgpress else 10
             print(
                 f"[SOURCE] {source['name']}: {len(links)} candidate links "
                 f"(processing max {per_source_limit})"
@@ -258,14 +299,15 @@ def main():
 
             processed_for_source = 0
             for url, title in links.items():
-                if total >= max_total_documents:
-                    print(f"[LIMIT] Global document limit reached: {max_total_documents}")
+                if total >= max_total_documents or time.monotonic() - started >= max_runtime_seconds:
+                    print("[LIMIT] Global document/time budget reached.")
                     break
                 if url in processed_urls:
                     continue
                 if processed_for_source >= per_source_limit:
                     print(f"[LIMIT] Source limit reached for {source['name']}")
                     break
+
                 processed_urls.add(url)
                 processed_for_source += 1
                 try:
@@ -307,11 +349,13 @@ def main():
                 except Exception as exc:
                     print(f"[DOCUMENT ERROR] {url}: {exc}", file=sys.stderr)
 
+            update_source_status(source["id"], "success")
+
         except Exception as exc:
             print(f"[SOURCE ERROR] {source.get('name')}: {exc}", file=sys.stderr)
+            update_source_status(source["id"], "error", exc)
 
     print(f"Collector finished. New records: {total}")
-
 
 if __name__ == "__main__":
     main()
