@@ -286,6 +286,86 @@ def classify_scope(title, url, document_type):
     return "new_legal_update"
 
 
+def gemini_legal_analysis(title, document_type, source_url, extracted_text):
+    """Create a cautious Bengali-first draft analysis; never approves a document."""
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        print("[AI] GEMINI_API_KEY not configured; skipping AI analysis.")
+        return None
+
+    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    prompt = """You are a careful Bangladesh tax-law research assistant. Analyze ONLY the supplied official document text.
+Return ONLY valid JSON with these keys:
+summary_bn (string), summary_en (string), key_changes (array of short strings),
+legal_references (array of objects with reference and explanation strings),
+affected_tax_years (array of strings), affected_taxpayer_groups (array of strings),
+effective_date_notes (string), suggested_scope (one of new_legal_update, historical_reference, administrative_notice, unclassified),
+scope_reason (string), confidence (number 0 to 100), verification_warnings (array of strings).
+Rules: Do not invent dates, section numbers, SRO numbers, legal effects or repeal status. Distinguish publication date from effective date. If text is garbled, incomplete or unreadable, say so in summary_bn and verification_warnings and use unclassified with low confidence. Treat old/repealed-law material as historical_reference only when the supplied text supports that conclusion. Never present this draft as legal advice or as verified law. Write concise, useful Bengali summary. Keep legal references tied to exact text.
+DOCUMENT TITLE: """ + title + """
+DOCUMENT TYPE: """ + document_type + """
+OFFICIAL SOURCE: """ + source_url + """
+DOCUMENT TEXT:
+""" + (extracted_text or "")[:35000]
+
+    response = SESSION.post(
+        endpoint,
+        headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+        json={
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.1, "responseMimeType": "application/json"}
+        },
+        timeout=(10, 90),
+    )
+    response.raise_for_status()
+    payload = response.json()
+    text_out = payload["candidates"][0]["content"]["parts"][0]["text"]
+    # Be tolerant of model-added JSON code fences.
+    text_out = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", text_out, flags=re.I)
+    import json
+    result = json.loads(text_out)
+    allowed = {"new_legal_update", "historical_reference", "administrative_notice", "unclassified"}
+    if result.get("suggested_scope") not in allowed:
+        result["suggested_scope"] = "unclassified"
+    result["confidence"] = max(0, min(100, float(result.get("confidence", 0))))
+    return result
+
+
+def save_ai_analysis(document_id, title, document_type, source_url, extracted_text):
+    try:
+        result = gemini_legal_analysis(title, document_type, source_url, extracted_text)
+        if not result:
+            return False
+        analysis = {
+            "document_id": document_id,
+            "model_name": os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+            "summary_bn": result.get("summary_bn", ""),
+            "summary_en": result.get("summary_en", ""),
+            "key_changes": result.get("key_changes") or [],
+            "affected_tax_years": result.get("affected_tax_years") or [],
+            "legal_references": result.get("legal_references") or [],
+            "affected_taxpayer_groups": result.get("affected_taxpayer_groups") or [],
+            "effective_date_notes": result.get("effective_date_notes", ""),
+            "confidence": result.get("confidence", 0),
+            "review_status": "needs_review",
+            "ai_suggested_scope": result.get("suggested_scope", "unclassified"),
+            "ai_scope_reason": result.get("scope_reason", ""),
+            "verification_warnings": result.get("verification_warnings") or [],
+        }
+        sb("POST", "mtie_analyses", analysis)
+        sb(
+            "PATCH", "mtie_documents",
+            payload={"workflow_status": "analysis_draft"},
+            params={"id": f"eq.{document_id}"},
+        )
+        print(f"[AI] Draft legal summary created (confidence {result.get('confidence', 0)}%).")
+        return True
+    except Exception as exc:
+        print(f"[AI ERROR] Summary generation failed for {title}: {exc}", file=sys.stderr)
+        return False
+
+
 def send_notifications(title, document_type, url):
     message = (
         "MAZIQ TAX — New official publication detected\n"
@@ -425,8 +505,13 @@ def main():
                         "first_seen_at": now,
                         "last_seen_at": now,
                     }
-                    sb("POST", "mtie_documents", row)
+                    inserted = sb("POST", "mtie_documents", row)
                     total += 1
+                    document_id = inserted[0]["id"] if inserted else None
+                    if document_id and extracted:
+                        save_ai_analysis(
+                            document_id, title, row["document_type"], url, extracted
+                        )
                     send_notifications(title, row["document_type"], url)
                     print(f"[NEW] {file_type}: {title}")
 
