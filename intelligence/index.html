@@ -44,13 +44,13 @@ async function load(){
  if(!CONFIG.supabaseUrl||!CONFIG.supabaseAnonKey)return;
  const base=CONFIG.supabaseUrl.replace(/\/$/,"")+"/rest/v1/";
  const headers={apikey:CONFIG.supabaseAnonKey,Authorization:"Bearer "+CONFIG.supabaseAnonKey};
- const q=await fetch(base+"mtie_documents?select=id,title,document_type,publication_date,source_url,mtie_analyses(review_status)&workflow_status=eq.approved&order=publication_date.desc.nullslast",{headers});
+ const q=await fetch(base+"mtie_documents?select=id,title,category,document_type,publication_date,source_url,mtie_analyses(review_status)&workflow_status=eq.approved&order=publication_date.desc.nullslast",{headers});
  if(!q.ok)throw new Error("Dashboard data request failed");
  const data=await q.json();$("total").textContent=data.length;
- $("income").textContent=data.filter(x=>x.document_type==="SRO"||x.document_type==="Finance Act").length;
+ $("income").textContent=data.filter(x=>x.category==="income_tax").length;
  $("recent").textContent=data.filter(x=>x.publication_date&&Date.now()-new Date(x.publication_date)<2592e6).length;
  const render=()=>{const term=$("search").value.toLowerCase(),cat=$("category").value;
- const items=data.filter(x=>(!term||(x.title+" "+x.document_type).toLowerCase().includes(term))&&(!cat||x.document_type.toLowerCase().includes(cat)));
+ const items=data.filter(x=>(!term||(x.title+" "+x.document_type).toLowerCase().includes(term))&&(!cat||x.category===cat));
  $("rows").innerHTML=items.map(x=>'<tr><td>'+escapeHtml(x.title)+'</td><td>'+escapeHtml(x.document_type)+'</td><td>'+(x.publication_date||"—")+'</td><td><span class="status">Approved</span></td><td><a href="'+escapeAttr(x.source_url)+'" target="_blank" rel="noopener">Original ↗</a></td></tr>').join("")||'<tr><td colspan="5" class="empty">No matching approved records.</td></tr>';};
  $("search").addEventListener("input",render);$("category").addEventListener("change",render);render();
 }
