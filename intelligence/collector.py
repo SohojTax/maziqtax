@@ -293,7 +293,7 @@ def gemini_legal_analysis(title, document_type, source_url, extracted_text):
         print("[AI] GEMINI_API_KEY not configured; skipping AI analysis.")
         return None
 
-    model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
     endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     prompt = """You are a careful Bangladesh tax-law research assistant. Analyze ONLY the supplied official document text.
 Return ONLY valid JSON with these keys:
@@ -339,7 +339,7 @@ def save_ai_analysis(document_id, title, document_type, source_url, extracted_te
             return False
         analysis = {
             "document_id": document_id,
-            "model_name": os.getenv("GEMINI_MODEL", "gemini-3.8-flash"),
+            "model_name": os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
             "summary_bn": result.get("summary_bn", ""),
             "summary_en": result.get("summary_en", ""),
             "key_changes": result.get("key_changes") or [],
