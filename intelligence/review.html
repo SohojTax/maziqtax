@@ -61,6 +61,7 @@ function render(){
 }
 async function decide(card,action){
  const id=card.dataset.id,d=docs.find(x=>x.id===id),scope=card.querySelector(".decisionScope").value,note=card.querySelector(".note").value.trim();
+ msg("সিদ্ধান্ত সংরক্ষণ হচ্ছে…");
  if(!note){msg("সিদ্ধান্তের কারণ/আইনি যাচাই নোট লিখুন।",true);return}
  if(action==="approve"&&scope==="unclassified"){msg("Approve করার আগে সঠিক record scope নির্বাচন করুন।",true);return}
  const next=action==="approve"?"approved":action==="reject"?"rejected":"needs_review";
@@ -75,7 +76,19 @@ async function decide(card,action){
 $("loginBtn").onclick=async()=>{msg("Signing in…");const {data,error}=await db.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error){msg(error.message,true);return}await sessionChanged(data.session)};
 $("logoutBtn").onclick=()=>db.auth.signOut();
 $("q").oninput=render;$("status").onchange=render;$("scope").onchange=render;
-$("items").onclick=e=>{const b=e.target.closest("button[data-action]");if(b)decide(b.closest(".item"),b.dataset.action)};
+$("items").addEventListener("click",async e=>{
+ const b=e.target.closest("button[data-action]");
+ if(!b)return;
+ e.preventDefault();
+ const card=b.closest(".item");
+ if(!card)return;
+ const oldText=b.textContent;
+ b.disabled=true;
+ b.textContent="Saving…";
+ try{await decide(card,b.dataset.action)}
+ catch(err){msg("Action failed: "+(err?.message||String(err)),true)}
+ finally{b.disabled=false;b.textContent=oldText}
+});
 db.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>sessionChanged(session),0)});
 db.auth.getSession().then(({data})=>sessionChanged(data.session));
 </script></body></html>
