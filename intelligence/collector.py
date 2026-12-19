@@ -270,7 +270,7 @@ def classify_scope(title, url, document_type):
     if document_type not in ("SRO", "Finance Act", "Ordinance", "Rules", "Circular", "Order", "Judgment"):
         if re.search(reference_terms, value, re.I):
             return "historical_reference"
-        year_tokens = re.findall(r"(?:19|20)\\d{2}", value)
+        year_tokens = re.findall(r"(?:19|20)\d{2}", value)
         if year_tokens and max(map(int, year_tokens)) <= 2023:
             return "historical_reference"
 
