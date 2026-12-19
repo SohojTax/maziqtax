@@ -181,10 +181,16 @@ def candidate_links(source):
         if is_income_tax_publications:
             if not is_pdf or "/uploads/publications/" not in path_lower:
                 continue
-            if re.search(r"(bin_holder|sample|স্যাম্পল|পরিক্ষা|পরীক্ষা)", combined, re.I):
+            # Keep legal/tax-policy publications; exclude routine
+            # administrative jurisdiction and audit-selection lists.
+            if re.search(
+                r"(bin_holder|sample|স্যাম্পল|পরিক্ষা|পরীক্ষা|অধিক্ষেত্র|কর অঞ্চল|"
+                r"jurisdiction|audit.?selection|অডিটভুক্ত)",
+                combined, re.I
+            ):
                 continue
             if not re.search(
-                r"(income.?tax|direct.?tax|tax.?expenditure|দানকর|উৎসে কর|অধিক্ষেত্র|কর অঞ্চল|audit.?selection|অডিটভুক্ত|আয়কর|আয়কর)",
+                r"(income.?tax|direct.?tax|tax.?expenditure|দানকর|উৎসে কর|আয়কর|আয়কর)",
                 combined, re.I
             ):
                 continue
