@@ -309,19 +309,53 @@ OFFICIAL SOURCE: """ + source_url + """
 DOCUMENT TEXT:
 """ + (extracted_text or "")[:30000]
 
-    response = SESSION.post(
-        endpoint,
-        headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
-        json={
-            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {
-                "responseMimeType": "application/json",
-                "thinkingConfig": {"thinkingLevel": "LOW"},
-                "maxOutputTokens": 4096,
-            },
+    request_body = {
+        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "generationConfig": {
+            "responseMimeType": "application/json",
+            "thinkingConfig": {"thinkingLevel": "LOW"},
+            "maxOutputTokens": 4096,
         },
-        timeout=(15, 180),
-    )
+    }
+
+    # Gemini can return transient 429/5xx responses during service overload.
+    # Generation is read-only here, so a bounded retry is safe.
+    response = None
+    retryable_statuses = {408, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524}
+    for attempt in range(3):
+        try:
+            candidate = SESSION.post(
+                endpoint,
+                headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+                json=request_body,
+                timeout=(15, 120),
+            )
+            if candidate.status_code not in retryable_statuses or attempt == 2:
+                response = candidate
+                break
+
+            retry_after = candidate.headers.get("Retry-After", "").strip()
+            try:
+                delay = min(30, max(1, int(retry_after))) if retry_after else (2 ** (attempt + 1))
+            except ValueError:
+                delay = 2 ** (attempt + 1)
+            print(
+                f"[AI RETRY] Gemini HTTP {candidate.status_code}; "
+                f"attempt {attempt + 1}/3; waiting {delay}s."
+            )
+            time.sleep(delay)
+        except requests.RequestException as exc:
+            if attempt == 2:
+                raise
+            delay = 2 ** (attempt + 1)
+            print(
+                f"[AI RETRY] Gemini network error ({type(exc).__name__}); "
+                f"attempt {attempt + 1}/3; waiting {delay}s."
+            )
+            time.sleep(delay)
+
+    if response is None:
+        raise RuntimeError("Gemini request ended without a response after retries.")
     if not response.content or not response.text.strip():
         raise RuntimeError(
             f"Gemini returned an empty response (HTTP {response.status_code}); "
